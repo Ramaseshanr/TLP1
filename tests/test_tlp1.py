@@ -1,0 +1,124 @@
+"""Tests for the TLP1 reference codec.
+
+Run from the repository root:
+
+    python3 -m pytest tests            # or
+    python3 tests/test_tlp1.py
+
+The corpus-scale round trip (1,837,644 tokens) needs the source corpora and is
+run with tools/validate_corpus.py; these tests need nothing but the codec.
+"""
+import pathlib
+import sys
+import unicodedata
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "src"))
+import tlp1  # noqa: E402
+from tlp1 import codec as T  # noqa: E402
+
+
+# ------------------------------------------------------------------ round trip
+WORDS = [
+    "மரம்", "மரங்கள்", "தமிழ்", "அகர முதல எழுத்தெல்லாம்",
+    "கண்கள்", "வாழ்க்கை", "எஃகு", "ஜன்னல்", "ஹரி", "ஔவை",
+    "கொடு", "கோடு", "கௌவை", "ஆண் ஆட்சி", "ஆண்ஆட்சி", "ஆணாட்சி",
+]
+
+
+def test_round_trip_samples():
+    for w in WORDS:
+        assert tlp1.roundtrip(w), w
+
+
+def test_round_trip_decomposed_input():
+    # ொ written as ெ + ா must normalise and come back composed.
+    decomposed = "க" + "ெ" + "ா" + "டு"
+    assert tlp1.decode(tlp1.encode(decomposed)) == unicodedata.normalize("NFC", decomposed)
+
+
+def test_compound_seam_keeps_spellings_apart():
+    a, b = tlp1.encode("ஆண்ஆட்சி"), tlp1.encode("ஆணாட்சி")
+    assert a != b
+    assert T.PADA_BOUNDARY in a and T.PADA_BOUNDARY not in b
+
+
+# ------------------------------------------------------------------ rejection
+def test_rejects_non_tamil_and_malformed():
+    for bad in ["abc", "12", "ு", "்", "க்ு"]:
+        try:
+            tlp1.encode(bad)
+        except tlp1.TLP1Error:
+            continue
+        raise AssertionError(f"accepted {bad!r}")
+
+
+def test_unassigned_bytes_do_not_decode():
+    # 0x72 is the byte draft 1 produced for nasalised ல்; it is not a phoneme.
+    for b in (0x05, 0x06, 0x07, 0x46, 0x72, 0x81, 0x95, 0xC3, 0xFF):
+        try:
+            tlp1.decode(bytes([b]))
+        except (tlp1.TLP1Error, KeyError):
+            continue
+        raise AssertionError(f"decoded 0x{b:02X}")
+
+
+# ------------------------------------------------------------------ layout
+def b(ch):
+    return tlp1.encode(ch + T.PULLI)[0] if ch not in T._V else tlp1.encode(ch)[0]
+
+
+def test_vowel_length_is_bit_3():
+    for short, long_ in [("அ", "ஆ"), ("இ", "ஈ"), ("உ", "ஊ"), ("எ", "ஏ"), ("ஒ", "ஓ")]:
+        assert b(long_) == b(short) | 0x08
+
+
+def test_classes_are_single_masks():
+    for ch in T._VALLINAM:
+        assert (b(ch) & 0xF0) == 0x40
+    for ch in T._MELLINAM:
+        assert (b(ch) & 0xF0) == 0x50
+    for ch in T._IDAIYINAM:
+        assert (b(ch) & 0xF0) == 0x60
+
+
+def test_classes_are_not_unicode_ranges():
+    # None of the three classes is a contiguous run of code points.
+    for series in (T._VALLINAM, T._MELLINAM, T._IDAIYINAM):
+        cps = sorted(ord(c) for c in series)
+        span = set(range(cps[0], cps[-1] + 1))
+        others = {chr(c) for c in span} - set(series)
+        assert any(o in T._C for o in others), series
+
+
+# Tolkāppiyam, Eḻuttatikāram, Piṟappiyal: nūṟpā -> (stop, nasal)
+PIRAPPIYAL = [(7, "க", "ங"), (8, "ச", "ஞ"), (9, "ட", "ண"),
+              (11, "த", "ந"), (15, "ப", "ம"), (12, "ற", "ன")]
+
+
+def test_place_field_follows_pirappiyal():
+    places = []
+    for _, stop, nasal in PIRAPPIYAL:
+        assert T.place(b(stop)) == T.place(b(nasal))
+        places.append(T.place(b(stop)))
+    assert sorted(places) == list(range(6))
+
+
+# ------------------------------------------------------------------ operations
+def test_assimilation_m_before_k():
+    assert T.assimilate(b("ம"), b("க")) == b("ங")   # maram + kaḷ -> maraṅkaḷ
+
+
+def test_harden_and_nasalize_cover_every_consonant():
+    for ch in T._VALLINAM + T._MELLINAM + T._IDAIYINAM:
+        assert T.decode(bytes([T.harden(b(ch))]))      # a real hard consonant
+        assert T.decode(bytes([T.nasalize(b(ch))]))    # a real nasal
+    assert T.harden(b("ல")) == b("ற")                   # Naṉṉūl 227
+    assert T.harden(b("ள")) == b("ட")
+
+
+if __name__ == "__main__":
+    n = 0
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn(); n += 1
+    print(f"ok: {n} tests")

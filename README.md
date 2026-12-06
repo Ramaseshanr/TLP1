@@ -1,0 +1,50 @@
+# TLP1: Tamil Linear Phonemic encoding
+
+TLP1 stores Tamil text as one byte per phoneme. The bits of each byte are the sound classes of the Tamil
+grammatical tradition: vowel or consonant, short or long, hard, nasal or medial, and place of
+articulation. A class test is a mask and a compare; a sound change between classes is one or two bit
+operations.
+
+```
+மரம்     54 00 63 00 54          m a r a m
+மரங்கள்   54 00 63 00 50 40 00 62   ம் + க -> ங் is (0x54 & ~7) | (0x40 & 7) = 0x50
+```
+
+## Contents
+
+| Path | What |
+|---|---|
+| `spec/TLP1.md` | The specification, version 1.0 (draft) |
+| `src/tlp1/` | Reference codec: `encode`, `decode`, `roundtrip`, class tests and operations |
+| `tests/test_tlp1.py` | Round trip, rejection, layout and Piṟappiyal checks |
+| `tools/validate_corpus.py` | Round-trip any token list or CoNLL-U file |
+| `paper/draft.md` | Draft paper for arXiv |
+| `spec/source-draft2-tamil-grammar-silicon.md` | The earlier draft this version came from |
+
+## Use
+
+```bash
+python3 src/tlp1/codec.py மரம் தமிழ்
+```
+
+```python
+import tlp1
+b = tlp1.encode("மரங்கள்")
+tlp1.decode(b)          # 'மரங்கள்'
+```
+
+Tests:
+
+```bash
+python3 tests/test_tlp1.py
+```
+
+## Origin
+
+TLP1 was developed in [tamil-grammar-silicon](https://github.com/Ramaseshanr/tamil-grammar-silicon)
+(`spec/TLP1.md`, `tools/tlp1.py`). The codec here is that file at the commit in `spec/SOURCE_COMMIT`,
+unchanged. The corpus figures in the specification were measured there.
+
+## Licence
+
+Code: Apache License 2.0 (`LICENSE`). Specification and paper: CC BY 4.0 (`LICENSE-docs`).
