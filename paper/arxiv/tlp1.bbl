@@ -1,0 +1,67 @@
+\begin{thebibliography}{10}
+
+\bibitem{nannul}
+Na{\b{n}}{\b{n}}{\=u}l.
+\newblock [TODO: edition as in the report].
+
+\bibitem{tolkappiyam}
+Tolk{\=a}ppiyam, e{\b{l}}uttatik{\=a}ram, with the commentary of
+  i{\d{l}}amp{\=u}ra{\d{n}}ar.
+\newblock [TODO: edition as in the report].
+
+\bibitem{bharati1995}
+Akshar Bharati, Vineet Chaitanya, and Rajeev Sangal.
+\newblock {\em Natural Language Processing: A {P}aninian Perspective}.
+\newblock Prentice Hall of India, New Delhi, 1995.
+\newblock [TODO: confirm the WX description].
+
+\bibitem{brahma2025morphtok}
+Maharaj Brahma, N.~J. Karthika, Atul Singh, Devaraj Adiga, Smruti Bhate, Ganesh
+  Ramakrishnan, Rohit Saluja, and Maunendra~Sankar Desarkar.
+\newblock {MorphTok}: Morphologically grounded tokenization for {I}ndian
+  languages.
+\newblock In {\em Tokenization Workshop (TokShop) at ICML 2025}, 2025.
+\newblock arXiv:2504.10335.
+
+\bibitem{iso15919}
+{International Organization for Standardization}.
+\newblock {ISO} 15919:2001. {I}nformation and documentation -- transliteration
+  of {D}evanagari and related {I}ndic scripts into {L}atin characters, 2001.
+
+\bibitem{jagadeeshan2026pingala}
+Manoj~Balaji Jagadeeshan, Atul Singh, N.~C. Sahith, Amrith Krishna, and Pawan
+  Goyal.
+\newblock Pingala: Prosody-aware decoding for {S}anskrit poetry generation,
+  2026.
+\newblock arXiv:2603.24413.
+
+\bibitem{kumaresan2026bharati}
+P.~Kumaresan, P.~Muruganantham, L.~Rajendran, and S.~Sivasubramani.
+\newblock {BHARATI}: Morphology-aware tokenizers for classical {I}ndian
+  languages with subword fertility analysis, 2026.
+\newblock arXiv:2607.23319.
+
+\bibitem{ramasamy2012ttb}
+Loganathan Ramasamy and Zden{\v{e}}k {\v{Z}}abokrtsk{\'y}.
+\newblock {P}rague dependency style treebank for {T}amil.
+\newblock In {\em Proceedings of the Eighth International Conference on
+  Language Resources and Evaluation (LREC 2012)}, 2012.
+
+\bibitem{sarveswaran2021thamizhimorph}
+Kengatharaiyer Sarveswaran, Gihan Dias, and Miriam Butt.
+\newblock {ThamizhiMorph}: A morphological parser for the {T}amil language.
+\newblock {\em Machine Translation}, 35:37--70, 2021.
+
+\bibitem{scharf2011}
+Peter~M. Scharf and Malcolm~D. Hyman.
+\newblock {\em Linguistic Issues in Encoding {S}anskrit}.
+\newblock Motilal Banarsidass, Delhi, 2011.
+
+\bibitem{unicode}
+{The Unicode Consortium}.
+\newblock {\em The {U}nicode Standard, Chapter 12: South and Central
+  {A}sia-{I}}.
+\newblock The Unicode Consortium.
+\newblock [TODO: version].
+
+\end{thebibliography}

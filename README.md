@@ -18,7 +18,8 @@ operations.
 | `src/tlp1/` | Reference codec: `encode`, `decode`, `roundtrip`, class tests and operations |
 | `tests/test_tlp1.py` | Round trip, rejection, layout and Piṟappiyal checks |
 | `tools/validate_corpus.py` | Round-trip any token list or CoNLL-U file |
-| `paper/draft.md` | Draft paper for arXiv |
+| `paper/arxiv/` | The paper in LaTeX for arXiv (`make`, `make arxiv`) |
+| `paper/draft.md` | Earlier Markdown draft of the paper; the LaTeX is now the master |
 | `spec/source-draft2-tamil-grammar-silicon.md` | The earlier draft this version came from |
 
 ## Use

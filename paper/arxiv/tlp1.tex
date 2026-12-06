@@ -1,0 +1,325 @@
+% TLP1: a phonemic byte encoding of Tamil whose bit fields follow the grammar.
+% Compiles with pdfLaTeX, as arXiv requires. Tamil text is written in the source
+% as \ta{...}; each string is set once by XeLaTeX into tamil/<MD5>.pdf by
+% build_tamil.py and included here as a small graphic. Run `make` to rebuild.
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[scaled=0.85]{beramono}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyvrb}
+
+% Romanised Tamil (ISO 15919 letters not covered by utf8.def)
+\DeclareUnicodeCharacter{1E6D}{\d{t}}   % ṭ
+\DeclareUnicodeCharacter{1E47}{\d{n}}   % ṇ
+\DeclareUnicodeCharacter{1E37}{\d{l}}   % ḷ
+\DeclareUnicodeCharacter{1E36}{\d{L}}   % Ḷ
+\DeclareUnicodeCharacter{1E3B}{\b{l}}   % ḻ
+\DeclareUnicodeCharacter{1E5F}{\b{r}}   % ṟ
+\DeclareUnicodeCharacter{1E49}{\b{n}}   % ṉ
+\DeclareUnicodeCharacter{1E45}{\.{n}}   % ṅ
+
+% Tamil script: pre-set by XeLaTeX (see build_tamil.py), matched by MD5 of the string.
+\newcommand\ta[1]{\begingroup
+  \edef\tafile{tamil/\pdfmdfivesum{\detokenize{#1}}}%
+  \raisebox{-0.42em}[0.75em][0.22em]{\includegraphics{\tafile}}\endgroup}
+
+\newcommand\todo[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand\hx[1]{\texttt{0x#1}}
+\newcommand\tr[1]{\textit{#1}}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{2em}
+
+\title{TLP1: a phonemic byte encoding of Tamil\\whose bit fields follow the grammar}
+\author{Ramaseshan Ramachandran\\\small\todo{affiliation, contact}}
+\date{Draft, 6 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Tamil script is an abugida, and in Unicode a consonant letter carries an implied vowel that is not
+stored. As a result no single code point says whether it stands for a vowel, and the consonant classes
+named by the Tamil grammatical tradition are scattered across the code chart. This paper describes TLP1,
+an encoding that stores each Tamil phoneme in one byte. The byte's fields are the classes of the
+tradition: category, consonant class, vowel length, and place of articulation. The order of the place
+field is taken from the Piṟappiyal chapter of Tolkāppiyam, which names one place for each hard consonant
+and its nasal. Class tests become a mask and a compare, and sound changes between classes become one or
+two bit operations. A reference codec converts Unicode to TLP1 and back. On 1,837,644 tokens from noun
+stems, generated verb forms and treebank text it gives no mismatches, and it rejects malformed input
+that a morphological transducer's own round trip had accepted. The focus is practical: the
+specification, the codec, and its evaluation.
+\end{abstract}
+
+\section{Introduction}
+
+Programs that check Tamil verse, apply sandhi or split words need to ask simple questions of each
+sound: is it a vowel, is the vowel long, is this consonant hard or nasal, where is it made. Unicode
+Tamil does not answer these questions one code point at a time. The word \ta{மரம்} \tr{maram} is stored
+as four code points, \ta{ம ர ம ்}, for five sounds. The \tr{a} after each of the first two consonants
+is implied by the letter and never stored, and the last code point, the pulli, exists only to remove an
+implied vowel. Whether a consonant code point stands for one sound or two depends on what follows it.
+
+Sanskrit computing met the same problem and solved it with SLP1, a transliteration that gives each
+phoneme one ASCII character \cite{scharf2011}. TLP1 does the same for Tamil and adds one thing: the
+bits of each byte are the grammar's own classes. A hard consonant is any byte whose top four bits are
+\texttt{0100}. A long vowel is any vowel byte with bit~3 set. A hard consonant and its nasal differ in
+one bit.
+
+This paper makes four contributions.
+\begin{enumerate}
+\item \textbf{A layout} (\S\ref{sec:layout}) in which the classes of the Tamil tradition are bit fields,
+  with the order of the place field quoted from Tolkāppiyam rather than chosen.
+\item \textbf{Sound changes as bit operations} (\S\ref{sec:ops}): hardening, nasalisation and
+  assimilation, each one or two instructions, uniform over all eighteen consonants.
+\item \textbf{A lossless reference codec} (\S\ref{sec:conv}) with one non-obvious rule: a compound seam
+  must be recorded, or two different spellings collapse.
+\item \textbf{An evaluation} (\S\ref{sec:eval}) on 1.8 million tokens with zero mismatches, and a
+  finding: round-trip consistency of a morphological transducer is not the same as well-formedness.
+\end{enumerate}
+TLP1 is a representation for analysis. It does not replace Unicode for storage or display.
+
+\section{Background}
+
+\subsection{Tamil script in Unicode}
+
+The Tamil block is U+0B80--U+0BFF. Text uses independent vowel letters (\ta{அ} \dots\ \ta{ஔ}),
+consonant letters (\ta{க} \dots\ \ta{ன}, and the grantha letters \ta{ஜ ஷ ஸ ஹ ஶ}), dependent vowel
+signs (U+0BBE--U+0BCC), the pulli U+0BCD, and the āytam \ta{ஃ}. The signs \ta{ொ}, \ta{ோ} and \ta{ௌ}
+have canonical decompositions, so text must be normalised before it is compared
+\cite{unicode}.\ \todo{cite exact Unicode version}
+
+\subsection{The classes of the tradition}
+
+Tolkāppiyam \cite{tolkappiyam} and Naṉṉūl \cite{nannul} divide the sounds (\tr{eḻuttu}) into twelve
+vowels (\tr{uyir}), five short and seven long, and eighteen consonants (\tr{mey}). The consonants form
+three classes (\tr{iṉam}) of six: hard (\tr{vallinam}), nasal (\tr{mellinam}) and medial
+(\tr{iṭaiyinam}). The rules of sandhi are stated over these classes and over vowel length. Naṉṉūl 227,
+for example, says that \ta{ல்} and \ta{ள்} become \ta{ற்} and \ta{ட்} before a hard consonant in one
+construction, and \ta{ன்} and \ta{ண்} before a nasal.
+
+The Piṟappiyal chapter of Tolkāppiyam describes how each sound is made. It names the consonants in
+pairs, a hard consonant with its nasal, and gives the articulator the two share.
+
+\subsection{Related encodings}
+
+\begin{itemize}
+\item \textbf{SLP1} gives each Sanskrit phoneme one ASCII letter, and is used in Sanskrit computational
+  tools \cite{scharf2011}. Its letters are not organised as bit fields.
+\item \textbf{WX} notation does the same for several Indian languages \cite{bharati1995}.
+  \todo{confirm Tamil coverage}
+\item \textbf{ISO 15919} is a standard romanisation of Indic scripts \cite{iso15919}. It is one-to-one
+  but not one character per phoneme for Tamil, and it is meant for readers.
+\item \textbf{TSCII} and other older Tamil encodings are glyph-based. \todo{one sentence with a citation}
+\end{itemize}
+
+Work on tokenizers for Indian languages bears on why a phonemic layer matters. BHARATI finds the
+Dravidian languages the hardest of seven to compress with SentencePiece \cite{kumaresan2026bharati}.
+MorphTok segments before BPE \cite{brahma2025morphtok}. For Sanskrit verse, Pingala reports that writing
+the text in SLP1 rather than Devanagari raised metrical alignment by 46\%
+\cite{jagadeeshan2026pingala}, which is evidence in a neighbouring language that a phonemic encoding
+helps a model with metre.
+
+\todo{search for Tamil phonemic encodings in INFITT proceedings and in the Tamil speech literature
+(phone sets for ASR/TTS), and compare}
+
+\section{The layout}\label{sec:layout}
+
+Each byte has a two-bit category in bits 7--6: \texttt{00} vowel, \texttt{01} consonant, \texttt{10}
+extra (āytam and grantha), \texttt{11} control (boundaries).
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=2em]
+bit        7 6 | 5 4 | 3 | 2 1 0
+vowel      0 0 | 0 0 | L | q q q
+consonant  0 1 | c c | 0 | p p p
+\end{Verbatim}
+
+\paragraph{Vowels.} The quality field numbers \tr{a i u e o ai au} from 0 to 6, and bit~3 is length.
+So \ta{உ} \tr{u} is \hx{02} and \ta{ஊ} \tr{ū} is \hx{0A}: they differ only in bit~3. \tr{ai} and
+\tr{au} are long only.
+
+\paragraph{Consonants.} The class field is \texttt{00} hard, \texttt{01} nasal, \texttt{10} medial. The
+place field runs velar, palatal, retroflex, dental, labial, alveolar (Table~\ref{tab:cons}).
+
+\begin{table}[ht]
+\centering
+\caption{Consonant bytes. Each row is one class; each column one place.}\label{tab:cons}
+\begin{tabular}{lcccccc}
+\toprule
+ & velar & palatal & retroflex & dental & labial & alveolar\\
+place \texttt{ppp} & 0 & 1 & 2 & 3 & 4 & 5\\
+\midrule
+hard \hx{40}--\hx{45}   & \ta{க்} & \ta{ச்} & \ta{ட்} & \ta{த்} & \ta{ப்} & \ta{ற்}\\
+nasal \hx{50}--\hx{55}  & \ta{ங்} & \ta{ஞ்} & \ta{ண்} & \ta{ந்} & \ta{ம்} & \ta{ன்}\\
+medial \hx{60}--\hx{65} & \ta{ழ்}$^*$ & \ta{ய்} & \ta{ள்} & \ta{ர்}$^*$ & \ta{வ்} & \ta{ல்}\\
+\bottomrule
+\end{tabular}\\[2pt]
+{\small $^*$ placed in the two free slots; the value is arbitrary and no operation reads it.}
+\end{table}
+
+\paragraph{The place field is quoted.} Piṟappiyal 7, 8, 9, 11, 15 and 12 name the pairs \ta{க ங},
+\ta{ச ஞ}, \ta{ட ண}, \ta{த ந}, \ta{ப ம} and \ta{ற ன}, each with one articulator. Verse 7 reads
+\tr{kakāra ṅakāra mutaṉā vaṇṇam}: ``k and ṅ: the root of the tongue against the palate''. In TLP1 each
+pair shares one place value, and the six pairs use the six values once each. A test checks this
+mechanically.
+
+\paragraph{Medials.} The tradition lists the medials in an order that is not a place order. TLP1 puts
+\ta{ள்} and \ta{ல்} at the places of the consonants they alternate with (retroflex and alveolar), and
+\ta{ய்} and \ta{வ்} at their own places. \ta{ழ்} and \ta{ர்} fill the two remaining slots. Those two
+values are arbitrary, and no operation reads them. With this choice the place field is phonetically
+right for 16 of the 18 consonants.
+
+\paragraph{Extra and control.} The āytam is \hx{80}, the grantha letters \hx{90}--\hx{94}. Control
+bytes mark a morpheme boundary (\hx{C0}), a word boundary (\hx{C1}) and a compound seam (\hx{C2}).
+
+\section{Classes as masks, sound changes as bit operations}\label{sec:ops}
+
+The class tests are single masks:
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=2em]
+is_vowel(b)   (b & 0xC0) == 0x00         is_hard(b)    (b & 0xF0) == 0x40
+is_long(b)    is_vowel(b) && (b & 0x08)  is_nasal(b)   (b & 0xF0) == 0x50
+place(b)      b & 0x07                   is_medial(b)  (b & 0xF0) == 0x60
+\end{Verbatim}
+
+None of the three consonant classes is a contiguous range of Unicode code points (0 of 3); each is one
+TLP1 mask (3 of 3).
+
+Sound changes between classes keep the place and replace the class:
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=2em]
+harden(c)        (c & 0x07) | 0x40
+nasalize(c)      (c & 0x07) | 0x50
+assimilate(n, f) (n & ~0x07) | (f & 0x07)
+\end{Verbatim}
+
+\paragraph{Example.} \ta{மரம்} + \ta{கள்} gives \ta{மரங்கள்} `trees': the \ta{ம்} takes the place of
+the following \ta{க்}. In TLP1, \texttt{assimilate(0x54,0x40)} gives \hx{50}, which is \ta{ங்}. A finite-state
+analyser written over Unicode cannot say ``change this nasal's place'', so ThamizhiMorph's source
+deletes the \ta{ம்} and stores the plural suffix spelled \ta{ங்கள்} for this case
+\cite{sarveswaran2021thamizhimorph}. \todo{quote rule R12 exactly, with file and line}
+
+\paragraph{Computing is not licensing.} The mask computes an assimilated nasal for all six places. The
+grammar licenses fewer: in noun forms only \ta{ம்} assimilates, and \ta{கண்} + \ta{கள்} is \ta{கண்கள்},
+not *\ta{கங்கள்}. A rule system on TLP1 must still state which applications are licensed. TLP1 makes the
+rules short; it does not make them true.
+
+\section{Conversion}\label{sec:conv}
+
+The encoder normalises to NFC and reads left to right. A consonant letter emits its byte, then the byte
+of a following vowel sign, nothing if a pulli follows, or \hx{00} for the implied \tr{a}. An
+independent vowel emits its byte. Whitespace emits \hx{C1}. Anything else is rejected: punctuation,
+digits, Latin, and malformed Tamil such as a vowel sign with no consonant. There is no pass-through
+category, so damaged text cannot enter unnoticed.
+
+\paragraph{The compound seam.} Well-formed Tamil writes a vowel inside a word as a sign. An independent
+vowel letter right after a consonant therefore marks a joint where sandhi has not been applied:
+\ta{ஆண்ஆட்சி}, as against the sandhi form \ta{ஆணாட்சி}. A first encoder that ignored this mapped both to
+the same bytes. The round trip found 92 such unsegmented compounds in one lexicon. The encoder now emits
+\hx{C2} before such a vowel, and the decoder uses it to restore the independent letter.
+
+The decoder inverts the encoder. A consonant byte followed by a vowel byte becomes a letter with a
+sign; a consonant byte not followed by a vowel gets a pulli; a vowel byte with no consonant before it
+becomes an independent letter.
+
+\section{Evaluation}\label{sec:eval}
+
+\subsection{Lossless on well-formed text}
+
+\begin{table}[ht]
+\centering
+\caption{Round trip Unicode $\to$ TLP1 $\to$ Unicode with the reference codec.}\label{tab:rt}
+\begin{tabular}{lrrrr}
+\toprule
+Corpus & Tokens & Round trip OK & Mismatches & Rejected\\
+\midrule
+Noun stems, ThamizhiMorph lexicon & 44,197 & 44,076 & 0 & 121\\
+Generated verb forms, ThamizhiMorph & 1,780,404 & 1,689,283 & 0 & 91,121\\
+UD Tamil treebank tokens \cite{ramasamy2012ttb} & 13,043 & 11,220 & 0 & 1,823\\
+\midrule
+Total & 1,837,644 & & 0 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every token that encodes comes back identical to its NFC form (Table~\ref{tab:rt}).
+\todo{MWTT citation}
+
+\subsection{What was rejected}
+
+The rejections are informative. In the noun stems they are encoding damage from an older conversion
+(digits and brackets inside words). In the treebank they are punctuation and digits, as expected for
+running text. In the generated verb forms they are orphan vowel signs and orphan pulli, such as a
+doubled \ta{ு} or a pulli with no letter under it.
+
+\subsection{Round-trip consistency is not well-formedness}
+
+The generated verb forms had passed the transducer's own round trip: analyse a surface, generate from
+the analysis, and get the same surface back. Of the 1,339,024 surfaces that passed that check, 40,143
+(3.00\%) are not well-formed Tamil, and TLP1 rejects them. The transducer is self-consistent, so its
+round trip cannot catch them. The two checks are independent, and a gold set should be filtered by
+both.
+
+\subsection{The place field}
+
+All six Piṟappiyal pairs share one place value in TLP1, and the six values are each used once (6 of 6).
+
+\section{A lesson from the first layout}
+
+The first layout numbered the medials in the tradition's list order. Nasalisation as
+\texttt{b | 0x10} then worked for hard consonants and failed for \ta{ல்}, giving the byte \hx{72},
+which is not a sound. The error was found by deriving two forms that Naṉṉūl 327 licenses; the 1.8
+million corpus tokens had not exercised the case. Hardening under Naṉṉūl 227 hit the same problem
+independently. The second layout moved \ta{ல்} and \ta{ள்} to the places of the sounds they alternate
+with, and both operations became uniform. A rule from the grammar was a better test of the encoding
+than a large corpus.
+
+\section{Uses}
+
+TLP1 underlies two systems described elsewhere. \todo{cite the report or preprint}
+\begin{itemize}
+\item \textbf{Verse.} A finite automaton for the veṇpā metre reads TLP1: a short vowel is a vowel byte
+  with bit~3 clear, a long vowel one with bit~3 set, a bare consonant any consonant byte. It accepts
+  1,328 of the 1,330 couplets of the Tirukkuṟaḷ.
+\item \textbf{Nouns.} The sandhi rules of a noun grammar are written over TLP1 classes. The juncture
+  function compiles to a small logic circuit, which is possible because each test is a few bits.
+\end{itemize}
+
+A proposed use is tokenization for language models: units that respect phoneme and class boundaries,
+in place of subwords cut by frequency over Unicode. That has not been tested. \todo{run the tokenizer
+comparison before submission, or state it as future work}
+
+\section{Limitations and open questions}
+
+\begin{itemize}
+\item \textbf{Grantha} letters are outside the class fields, so class rules cannot match them.
+\item \textbf{\ta{ஐ} and \ta{ஔ}} are single long vowels; rules that need their second part would need
+  another choice.
+\item \textbf{The shortened \ta{ஐ}} of prosody has no byte. One verse engine uses the unassigned
+  \hx{05} for it, which the specification should either adopt or forbid.
+\item \textbf{Phonemic, not phonetic.} Voicing and other predictable variation are not encoded.
+\item \textbf{One language.} The place field follows the five Sanskrit stop rows plus the Tamil
+  alveolar, so the layout may extend to other Indian scripts. That is not shown here.
+\end{itemize}
+
+\section{Availability}
+
+Specification, reference codec and tests: \url{https://github.com/Ramaseshanr/TLP1}, archived as
+\todo{Zenodo DOI}. Code under the Apache License 2.0; specification and paper under CC BY 4.0. The
+corpus figures were produced by \texttt{tools/validate\_tlp1.py} in tamil-grammar-silicon at commit
+\texttt{a84ad27}; the corpora themselves are not redistributed.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
