@@ -12,14 +12,14 @@ does not run this script.
 """
 import hashlib, pathlib, re, shutil, subprocess, sys, tempfile
 
-FONT = "Tamil Sangam MN"   # TODO: switch to Noto Serif Tamil (OFL) before public release
-SCALE = 1.15
+FONT = "NotoSerifTamil-Regular.ttf"   # fonts/, SIL Open Font License 1.1 (fonts/OFL.txt)
+SCALE = 0.95
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE / "tamil"
 
 TEMPLATE = r"""\documentclass[border=0pt]{standalone}
 \usepackage{fontspec}
-\newfontfamily\tamilfont[Script=Tamil,Scale=%(scale)s]{%(font)s}
+\newfontfamily\tamilfont[Path=./,Script=Tamil,Scale=%(scale)s]{%(font)s}
 \begin{document}
 \fontsize{10}{12}\selectfont\vrule height 1.05em depth 0.42em width 0pt{\tamilfont %(text)s}%%
 \end{document}
@@ -43,6 +43,7 @@ def main():
             if dst.exists() and not redo:
                 continue
             src = pathlib.Path(tmp) / "s.tex"
+            shutil.copy(HERE / "fonts" / FONT, tmp)
             src.write_text(TEMPLATE % {"font": FONT, "scale": SCALE, "text": s}, encoding="utf-8")
             r = subprocess.run(["xelatex", "-interaction=nonstopmode", "-halt-on-error", "s.tex"],
                                cwd=tmp, capture_output=True, text=True)
