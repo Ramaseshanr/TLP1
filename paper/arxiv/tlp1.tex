@@ -36,7 +36,6 @@
 % Devanagari: set the same way, from fonts/NotoSerifDevanagari-Regular.ttf.
 \let\dev\ta
 
-\newcommand\todo[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
 \newcommand\hx[1]{\texttt{0x#1}}
 \newcommand\tr[1]{\textit{#1}}
 
@@ -135,8 +134,8 @@ pairs, a hard consonant with its nasal, and gives the articulator the two share.
   letter, so a Tamil sound may need two characters. Like SLP1, its letters are not bit fields.
 \item \textbf{ISO 15919} is a standard romanisation of Indic scripts \cite{iso15919}. It is one-to-one
   but not one character per phoneme for Tamil, and it is meant for readers.
-\item \textbf{TSCII} 1.7 is an 8-bit code with ASCII in the lower half and Tamil glyphs in the upper
-  half, stored in visual order \cite{tscii}. It encodes shapes, not sounds, and converting it to Unicode
+\item \textbf{TSCII} is an 8-bit, glyph-based code with ASCII in the lower half and Tamil glyphs in the
+  upper half \cite{tscii}. It encodes shapes, not sounds, and converting it to Unicode
   is lossy in practice: the 121 noun stems TLP1 rejects in \S\ref{sec:eval} are damage from such a
   conversion.
 \item \textbf{TACE16}, the 16-bit Tamil encoding adopted by the Government of Tamil Nadu, gives each
@@ -408,7 +407,7 @@ Specification, reference codec and tests: \url{https://github.com/Ramaseshanr/TL
 is reproduced by \texttt{tools/reproduce\_table2.py}; \texttt{tools/fetch\_corpora.sh} fetches the three
 corpora at the commits measured. They are public but are not redistributed with TLP1.
 
-\bibliographystyle{plain}
+\bibliographystyle{plainurl}
 \bibliography{refs}
 
 \end{document}

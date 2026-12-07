@@ -13,12 +13,14 @@ Arun Baby, N.~L. Nishanthi, Anju~Leela Thomas, and Hema~A. Murthy.
   synthesizers.
 \newblock In {\em Text, Speech, and Dialogue (TSD 2016)}, volume 9924 of {\em
   Lecture Notes in Computer Science}, pages 514--521. Springer, 2016.
+\newblock \href {https://doi.org/10.1007/978-3-319-45510-5_59}
+  {\path{doi:10.1007/978-3-319-45510-5_59}}.
 
 \bibitem{bharati1995}
 Akshar Bharati, Vineet Chaitanya, and Rajeev Sangal.
 \newblock {\em Natural Language Processing: A {P}aninian Perspective}.
-\newblock Prentice Hall of India, New Delhi, 1995.
-\newblock Appendix B, the WX notation.
+\newblock Prentice-Hall of India, New Delhi, 1995.
+\newblock Appendix B, pp.~191--193, gives the WX notation.
 
 \bibitem{brahma2025morphtok}
 Maharaj Brahma, N.~J. Karthika, Atul Singh, Devaraj Adiga, Smruti Bhate, Ganesh
@@ -26,37 +28,45 @@ Maharaj Brahma, N.~J. Karthika, Atul Singh, Devaraj Adiga, Smruti Bhate, Ganesh
 \newblock {MorphTok}: Morphologically grounded tokenization for {I}ndian
   languages.
 \newblock In {\em Tokenization Workshop (TokShop) at ICML 2025}, 2025.
-\newblock arXiv:2504.10335.
+\newblock URL: \url{https://arxiv.org/abs/2504.10335}, \href
+  {https://arxiv.org/abs/2504.10335} {\path{arXiv:2504.10335}}.
 
 \bibitem{siddhantakaumudi}
 Bha{\d{t}}{\d{t}}oji D{\=\i}k{\d{s}}ita.
-\newblock {\em The Siddh{\=a}nta Kaumud{\=\i}}.
+\newblock {\em The Siddh{\=a}nta Kaumud{\=\i}, Volume 1}.
 \newblock P{\=a}{\d{n}}ini Office, Allahabad, 1906.
-\newblock Translated by {\'S}r{\=\i}{\'s}a Chandra Vasu. Gloss on
-  A{\d{s}}{\d{t}}{\=a}dhy{\=a}y{\=\i} 1.1.9.
+\newblock Edited and translated by {\'S}r{\=\i}{\'s}a Chandra Vasu. \S~10, the
+  gloss on A{\d{s}}{\d{t}}{\=a}dhy{\=a}y{\=\i} 1.1.9.
+\newblock URL: \url{https://archive.org/details/in.ernet.dli.2015.283755}.
 
 \bibitem{tace16}
 {Government of Tamil Nadu}.
-\newblock Government order on {T}amil encoding standards: {U}nicode and
-  {TACE16}.
-\newblock Unicode document L2/10-318, 2010.
+\newblock Standards prescribed for 16-bit coding of {T}amil script.
+\newblock G.O. (Ms) No.~29, Information Technology (B-1) Department, 23 June
+  2010. Unicode document L2/10-318, 2010.
+\newblock URL: \url{https://www.unicode.org/L2/L2010/10318-tamil-nadu.pdf}.
 
 \bibitem{ilsl12}
 {Indian Language TTS and ASR Consortia}.
 \newblock {ILSL12}: {I}ndian language speech sound label set, version 2.1.6.
 \newblock IIT Madras, 2012.
+\newblock URL:
+  \url{https://www.iitm.ac.in/donlab/indictts/downloads/cls_v2.1.6.pdf}.
 
 \bibitem{iso15919}
 {International Organization for Standardization}.
 \newblock {ISO} 15919:2001. {I}nformation and documentation -- transliteration
-  of {D}evanagari and related {I}ndic scripts into {L}atin characters, 2001.
+  of {D}evanagari and related {I}ndic scripts into {L}atin characters.
+\newblock ISO, Geneva, 2001.
+\newblock URL: \url{https://www.iso.org/standard/28333.html}.
 
 \bibitem{jagadeeshan2026pingala}
-Manoj~Balaji Jagadeeshan, Atul Singh, N.~C. Sahith, Amrith Krishna, and Pawan
-  Goyal.
+Manoj~Balaji Jagadeeshan, Atul Singh, Nallani~Chakravartula Sahith, Amrith
+  Krishna, and Pawan Goyal.
 \newblock Pingala: Prosody-aware decoding for {S}anskrit poetry generation,
   2026.
-\newblock arXiv:2603.24413.
+\newblock URL: \url{https://arxiv.org/abs/2603.24413}, \href
+  {https://arxiv.org/abs/2603.24413} {\path{arXiv:2603.24413}}.
 
 \bibitem{krishnamurthy2021mwtt}
 Parameswari Krishnamurthy and Kengatharaiyer Sarveswaran.
@@ -64,60 +74,79 @@ Parameswari Krishnamurthy and Kengatharaiyer Sarveswaran.
 \newblock In {\em Proceedings of the 20th International Workshop on Treebanks
   and Linguistic Theories (TLT, SyntaxFest 2021)}, pages 61--68. Association
   for Computational Linguistics, 2021.
+\newblock URL: \url{https://aclanthology.org/2021.tlt-1.6}.
 
 \bibitem{kumaresan2026bharati}
-P.~Kumaresan, P.~Muruganantham, L.~Rajendran, and S.~Sivasubramani.
+Poornima Kumaresan, Pavithra Muruganantham, Lakshmi Rajendran, and Santhosh
+  Sivasubramani.
 \newblock {BHARATI}: Morphology-aware tokenizers for classical {I}ndian
   languages with subword fertility analysis, 2026.
-\newblock arXiv:2607.23319.
+\newblock URL: \url{https://arxiv.org/abs/2607.23319}, \href
+  {https://arxiv.org/abs/2607.23319} {\path{arXiv:2607.23319}}.
 
 \bibitem{nannul}
-Na{\b{n}}{\b{n}}{\=u}l.
-\newblock Verse numbers follow the Saiva Siddhanta Kazhagam edition; text
-  checked against the Wikisource and Project Madurai transcriptions.
+Na{\b{n}}{\b{n}}{\=u}l of {P}ava{\d{n}}anti.
+\newblock Project Madurai etext pmuni0147 (split text) and Tamil Wikisource
+  (sandhi-joined text). Verse numbers follow the Saiva Siddhanta Kazhagam
+  edition.
+\newblock URL:
+  \url{https://www.projectmadurai.org/pm_etexts/utf8/pmuni0147.html}.
 
 \bibitem{isbis2026}
 Ramaseshan Ramachandran.
 \newblock Symbolic {AI} and formal methods in {NLP}.
-\newblock Talk, ISBIS 2026, Chennai Mathematical Institute, December 2026.
+\newblock Talk, ISBIS--StatFin 2026, Chennai Mathematical Institute, 9--11
+  December, 2026.
+\newblock URL: \url{https://statfin.cmi.ac.in/ISBIS2026/}.
 
 \bibitem{tgs2026}
 Ramaseshan Ramachandran.
 \newblock tamil-grammar-silicon: {T}amil noun grammar as axioms compiled to
   logic, 2026.
 \newblock Commit a84ad27.
+\newblock URL: \url{https://github.com/Ramaseshanr/tamil-grammar-silicon}.
 
 \bibitem{ramasamy2012ttb}
 Loganathan Ramasamy and Zden{\v{e}}k {\v{Z}}abokrtsk{\'y}.
 \newblock {P}rague dependency style treebank for {T}amil.
 \newblock In {\em Proceedings of the Eighth International Conference on
-  Language Resources and Evaluation (LREC 2012)}, 2012.
+  Language Resources and Evaluation (LREC 2012)}, pages 1888--1894, Istanbul,
+  2012. European Language Resources Association (ELRA).
+\newblock URL: \url{https://aclanthology.org/L12-1242/}.
 
 \bibitem{sarveswaran2021thamizhimorph}
 Kengatharaiyer Sarveswaran, Gihan Dias, and Miriam Butt.
 \newblock {ThamizhiMorph}: A morphological parser for the {T}amil language.
-\newblock {\em Machine Translation}, 35:37--70, 2021.
+\newblock {\em Machine Translation}, 35(1):37--70, 2021.
+\newblock \href {https://doi.org/10.1007/s10590-021-09261-5}
+  {\path{doi:10.1007/s10590-021-09261-5}}.
 
 \bibitem{scharf2011}
 Peter~M. Scharf and Malcolm~D. Hyman.
 \newblock {\em Linguistic Issues in Encoding {S}anskrit}.
-\newblock Motilal Banarsidass, Delhi, 2011.
+\newblock The Sanskrit Library, Providence, 2011.
+\newblock Also published by Motilal Banarsidass, Delhi, 2012.
+\newblock URL: \url{https://sanskritlibrary.org/Sanskrit/pub/lies_sl.pdf}.
 
 \bibitem{unicode}
 {The Unicode Consortium}.
-\newblock {\em The {U}nicode Standard, Chapter 12: South and Central
-  {A}sia-{I}}.
-\newblock The Unicode Consortium, South San Francisco, CA, version 17.0.0
-  edition, 2025.
+\newblock {\em The {U}nicode{\textregistered} Standard, Version 17.0 -- Core
+  Specification}.
+\newblock The Unicode Consortium, South San Francisco, September 2025.
+\newblock Chapter 12, South and Central {A}sia-{I}.
+\newblock URL: \url{https://www.unicode.org/versions/Unicode17.0.0/core-spec/}.
 
 \bibitem{tolkappiyam}
-Tolk{\=a}ppiyam, e{\b{l}}uttatik{\=a}ram, with the commentary of
-  i{\d{l}}amp{\=u}ra{\d{n}}ar.
-\newblock I{\d{l}}amp{\=u}ra{\d{n}}ar edition, as transcribed on Tamil
-  Wikisource and by Project Madurai.
+Tolk{\=a}ppiyam, {E}{\b{l}}uttatik{\=a}ram.
+\newblock Project Madurai etext pmuni0100. Readings checked against the
+  I{\d{l}}amp{\=u}ra{\d{n}}ar edition on Tamil Wikisource.
+\newblock URL:
+  \url{https://www.projectmadurai.org/pm_etexts/utf8/pmuni0100.html}.
 
 \bibitem{tscii}
-{TSCII}: {T}amil script code for information interchange, version 1.7.
-\newblock Character set registration, Internet Assigned Numbers Authority.
+{TSCII}: {T}amil script code for information interchange.
+\newblock Character set registration, Internet Assigned Numbers Authority,
+  2007.
+\newblock URL: \url{https://www.iana.org/assignments/charset-reg/TSCII}.
 
 \end{thebibliography}

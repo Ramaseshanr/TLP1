@@ -9,7 +9,6 @@ authors:
   - family-names: Ramachandran
     given-names: Ramaseshan
     affiliation: "Chennai Mathematical Institute"
-    # orcid: "https://orcid.org/0000-0000-0000-0000"   # TODO
 license: Apache-2.0
 repository-code: "https://github.com/Ramaseshanr/TLP1"
 keywords:

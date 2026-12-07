@@ -1,10 +1,14 @@
+% Every entry checked against its source on 2026-12-07 (publisher, journal, ACL Anthology,
+% arXiv API, library catalogue or the document itself). URLs and DOIs added where they exist.
+
 @book{bharati1995,
   author    = {Bharati, Akshar and Chaitanya, Vineet and Sangal, Rajeev},
   title     = {Natural Language Processing: A {P}aninian Perspective},
-  publisher = {Prentice Hall of India},
+  publisher = {Prentice-Hall of India},
   address   = {New Delhi},
   year      = {1995},
-  note      = {Appendix B, the WX notation}
+  isbn      = {81-203-0921-9},
+  note      = {Appendix B, pp.~191--193, gives the WX notation}
 }
 
 @inproceedings{brahma2025morphtok,
@@ -12,34 +16,46 @@
   title     = {{MorphTok}: Morphologically Grounded Tokenization for {I}ndian Languages},
   booktitle = {Tokenization Workshop (TokShop) at ICML 2025},
   year      = {2025},
-  note      = {arXiv:2504.10335}
+  eprint    = {2504.10335},
+  archiveprefix = {arXiv},
+  url       = {https://arxiv.org/abs/2504.10335}
 }
 
 @misc{iso15919,
   author       = {{International Organization for Standardization}},
   title        = {{ISO} 15919:2001. {I}nformation and documentation -- Transliteration of {D}evanagari and related {I}ndic scripts into {L}atin characters},
-  year         = {2001}
+  howpublished = {ISO, Geneva},
+  year         = {2001},
+  url          = {https://www.iso.org/standard/28333.html}
 }
 
 @misc{jagadeeshan2026pingala,
-  author = {Jagadeeshan, Manoj Balaji and Singh, Atul and Sahith, N. C. and Krishna, Amrith and Goyal, Pawan},
+  author = {Jagadeeshan, Manoj Balaji and Singh, Atul and Sahith, Nallani Chakravartula and Krishna, Amrith and Goyal, Pawan},
   title  = {Pingala: Prosody-Aware Decoding for {S}anskrit Poetry Generation},
   year   = {2026},
-  note   = {arXiv:2603.24413}
+  eprint = {2603.24413},
+  archiveprefix = {arXiv},
+  url    = {https://arxiv.org/abs/2603.24413}
 }
 
 @misc{kumaresan2026bharati,
-  author = {Kumaresan, P. and Muruganantham, P. and Rajendran, L. and Sivasubramani, S.},
+  author = {Kumaresan, Poornima and Muruganantham, Pavithra and Rajendran, Lakshmi and Sivasubramani, Santhosh},
   title  = {{BHARATI}: Morphology-Aware Tokenizers for Classical {I}ndian Languages with Subword Fertility Analysis},
   year   = {2026},
-  note   = {arXiv:2607.23319}
+  eprint = {2607.23319},
+  archiveprefix = {arXiv},
+  url    = {https://arxiv.org/abs/2607.23319}
 }
 
 @inproceedings{ramasamy2012ttb,
   author    = {Ramasamy, Loganathan and {\v{Z}}abokrtsk{\'y}, Zden{\v{e}}k},
   title     = {{P}rague Dependency Style Treebank for {T}amil},
   booktitle = {Proceedings of the Eighth International Conference on Language Resources and Evaluation (LREC 2012)},
-  year      = {2012}
+  pages     = {1888--1894},
+  publisher = {European Language Resources Association (ELRA)},
+  address   = {Istanbul},
+  year      = {2012},
+  url       = {https://aclanthology.org/L12-1242/}
 }
 
 @article{sarveswaran2021thamizhimorph,
@@ -47,38 +63,46 @@
   title   = {{ThamizhiMorph}: A Morphological Parser for the {T}amil Language},
   journal = {Machine Translation},
   volume  = {35},
+  number  = {1},
   pages   = {37--70},
-  year    = {2021}
+  year    = {2021},
+  doi     = {10.1007/s10590-021-09261-5}
 }
 
 @book{scharf2011,
   author    = {Scharf, Peter M. and Hyman, Malcolm D.},
   title     = {Linguistic Issues in Encoding {S}anskrit},
-  publisher = {Motilal Banarsidass},
-  address   = {Delhi},
-  year      = {2011}
+  publisher = {The Sanskrit Library},
+  address   = {Providence},
+  year      = {2011},
+  note      = {Also published by Motilal Banarsidass, Delhi, 2012},
+  url       = {https://sanskritlibrary.org/Sanskrit/pub/lies_sl.pdf}
 }
 
-@manual{unicode,
-  author       = {{The Unicode Consortium}},
-  title        = {The {U}nicode Standard, Chapter 12: South and Central {A}sia-{I}},
-  organization = {The Unicode Consortium},
-  edition      = {Version 17.0.0},
-  address      = {South San Francisco, CA},
-  year         = {2025},
-  url          = {https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-12/}
+@book{unicode,
+  author    = {{The Unicode Consortium}},
+  title     = {The {U}nicode{\textregistered} Standard, Version 17.0 -- Core Specification},
+  publisher = {The Unicode Consortium},
+  address   = {South San Francisco},
+  year      = {2025},
+  month     = sep,
+  isbn      = {978-1-936213-35-1},
+  note      = {Chapter 12, South and Central {A}sia-{I}},
+  url       = {https://www.unicode.org/versions/Unicode17.0.0/core-spec/}
 }
 
 @misc{tolkappiyam,
-  key   = {Tolkappiyam},
-  title = {Tolk{\=a}ppiyam, E{\b{l}}uttatik{\=a}ram, with the commentary of I{\d{l}}amp{\=u}ra{\d{n}}ar},
-  note  = {I{\d{l}}amp{\=u}ra{\d{n}}ar edition, as transcribed on Tamil Wikisource and by Project Madurai}
+  key          = {Tolkappiyam},
+  title        = {Tolk{\=a}ppiyam, {E}{\b{l}}uttatik{\=a}ram},
+  howpublished = {Project Madurai etext pmuni0100. Readings checked against the I{\d{l}}amp{\=u}ra{\d{n}}ar edition on Tamil Wikisource},
+  url          = {https://www.projectmadurai.org/pm_etexts/utf8/pmuni0100.html}
 }
 
 @misc{nannul,
-  key   = {Nannul},
-  title = {Na{\b{n}}{\b{n}}{\=u}l},
-  note  = {Verse numbers follow the Saiva Siddhanta Kazhagam edition; text checked against the Wikisource and Project Madurai transcriptions}
+  key          = {Nannul},
+  title        = {Na{\b{n}}{\b{n}}{\=u}l of {P}ava{\d{n}}anti},
+  howpublished = {Project Madurai etext pmuni0147 (split text) and Tamil Wikisource (sandhi-joined text). Verse numbers follow the Saiva Siddhanta Kazhagam edition},
+  url          = {https://www.projectmadurai.org/pm_etexts/utf8/pmuni0147.html}
 }
 
 @inproceedings{krishnamurthy2021mwtt,
@@ -93,15 +117,16 @@
 
 @misc{tscii,
   key          = {TSCII},
-  title        = {{TSCII}: {T}amil Script Code for Information Interchange, version 1.7},
+  title        = {{TSCII}: {T}amil Script Code for Information Interchange},
   howpublished = {Character set registration, Internet Assigned Numbers Authority},
+  year         = {2007},
   url          = {https://www.iana.org/assignments/charset-reg/TSCII}
 }
 
 @misc{tace16,
   author       = {{Government of Tamil Nadu}},
-  title        = {Government order on {T}amil encoding standards: {U}nicode and {TACE16}},
-  howpublished = {Unicode document L2/10-318},
+  title        = {Standards Prescribed for 16-bit Coding of {T}amil Script},
+  howpublished = {G.O. (Ms) No.~29, Information Technology (B-1) Department, 23 June 2010. Unicode document L2/10-318},
   year         = {2010},
   url          = {https://www.unicode.org/L2/L2010/10318-tamil-nadu.pdf}
 }
@@ -110,7 +135,8 @@
   author       = {{Indian Language TTS and ASR Consortia}},
   title        = {{ILSL12}: {I}ndian Language Speech Sound Label Set, version 2.1.6},
   howpublished = {IIT Madras},
-  year         = {2012}
+  year         = {2012},
+  url          = {https://www.iitm.ac.in/donlab/indictts/downloads/cls_v2.1.6.pdf}
 }
 
 @inproceedings{baby2016,
@@ -121,16 +147,18 @@
   volume    = {9924},
   pages     = {514--521},
   publisher = {Springer},
-  year      = {2016}
+  year      = {2016},
+  doi       = {10.1007/978-3-319-45510-5_59}
 }
 
 @book{siddhantakaumudi,
   author    = {Bha{\d{t}}{\d{t}}oji D{\=\i}k{\d{s}}ita},
-  title     = {The Siddh{\=a}nta Kaumud{\=\i}},
+  title     = {The Siddh{\=a}nta Kaumud{\=\i}, Volume 1},
   publisher = {P{\=a}{\d{n}}ini Office},
   address   = {Allahabad},
   year      = {1906},
-  note      = {Translated by {\'S}r{\=\i}{\'s}a Chandra Vasu. Gloss on A{\d{s}}{\d{t}}{\=a}dhy{\=a}y{\=\i} 1.1.9}
+  note      = {Edited and translated by {\'S}r{\=\i}{\'s}a Chandra Vasu. \S~10, the gloss on A{\d{s}}{\d{t}}{\=a}dhy{\=a}y{\=\i} 1.1.9},
+  url       = {https://archive.org/details/in.ernet.dli.2015.283755}
 }
 
 @book{abhyankar1961,
@@ -155,7 +183,7 @@
 @misc{isbis2026,
   author       = {Ramachandran, Ramaseshan},
   title        = {Symbolic {AI} and Formal Methods in {NLP}},
-  howpublished = {Talk, ISBIS 2026, Chennai Mathematical Institute},
+  howpublished = {Talk, ISBIS--StatFin 2026, Chennai Mathematical Institute, 9--11 December},
   year         = {2026},
-  month        = dec
+  url          = {https://statfin.cmi.ac.in/ISBIS2026/}
 }
