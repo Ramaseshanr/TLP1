@@ -51,13 +51,13 @@
 
 \begin{abstract}
 Tamil script is an abugida, and in Unicode a consonant letter carries an implied vowel that is not
-stored. As a result no single code point says whether it stands for a vowel, and the consonant classes
-named by the Tamil grammatical tradition are scattered across the code chart. This paper describes TLP1,
+stored. So a code point alone does not show whether a vowel is present, and the consonant classes
+of the Tamil grammatical tradition are not contiguous ranges of code points. This paper describes TLP1,
 an encoding that stores each Tamil phoneme in one byte. The byte's fields are the classes of the
 tradition: category, consonant class, vowel length, and place of articulation. The order of the place
 field is taken from the Piṟappiyal chapter of Tolkāppiyam, which names one place for each hard consonant
-and its nasal. Class tests become a mask and a compare, and sound changes between classes become one or
-two bit operations. A reference codec converts Unicode to TLP1 and back. We tested it on 1,837,644
+and its nasal. A program can then test a class with one mask and compare, and make a sound change
+between classes with one or two bit operations. A reference codec converts Unicode to TLP1 and back. We tested it on 1,837,644
 tokens of noun stems, generated verb forms and treebank text, and every token it accepted came back
 unchanged. It also rejected 40,143 generated verb forms that are not well-formed Tamil, though the
 morphological transducer that produced them had passed them in its own round trip.
