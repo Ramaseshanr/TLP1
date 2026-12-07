@@ -1,3 +1,5 @@
+> **Superseded.** The current text is `paper/arxiv/tlp1.tex`, which resolves the TODOs below. This file is kept as the first draft.
+
 # TLP1: a phonemic byte encoding of Tamil whose bit fields follow the grammar
 
 **Superseded by `paper/arxiv/tlp1.tex`; kept for reference.**

@@ -41,7 +41,7 @@
 \setlength{\emergencystretch}{2em}
 
 \title{TLP1: a phonemic byte encoding of Tamil\\whose bit fields follow the grammar}
-\author{Ramaseshan Ramachandran\\\small\todo{affiliation, contact}}
+\author{Ramaseshan Ramachandran\\\small Chennai Mathematical Institute}
 \date{Draft, 7 December 2026 (TLP1 version 1.1)}
 
 \begin{document}
@@ -97,7 +97,7 @@ The Tamil block is U+0B80--U+0BFF. Text uses independent vowel letters (\ta{அ}
 consonant letters (\ta{க} \dots\ \ta{ன}, and the grantha letters \ta{ஜ ஷ ஸ ஹ ஶ}), dependent vowel
 signs (U+0BBE--U+0BCC), the pulli U+0BCD, and the āytam \ta{ஃ}. The signs \ta{ொ}, \ta{ோ} and \ta{ௌ}
 have canonical decompositions, so text must be normalised before it is compared
-\cite{unicode}.\ \todo{cite exact Unicode version}
+\cite{unicode}.
 
 \subsection{The classes of the tradition}
 
@@ -116,11 +116,21 @@ pairs, a hard consonant with its nasal, and gives the articulator the two share.
 \begin{itemize}
 \item \textbf{SLP1} gives each Sanskrit phoneme one ASCII letter, and is used in Sanskrit computational
   tools \cite{scharf2011}. Its letters are not organised as bit fields.
-\item \textbf{WX} notation does the same for several Indian languages \cite{bharati1995}.
-  \todo{confirm Tamil coverage}
+\item \textbf{WX} notation does the same for the Indian scripts in ISCII order, Tamil included
+  \cite{bharati1995}. Letters outside the Devanagari base set, such as Tamil \ta{ழ}, take a modifier
+  letter, so a Tamil sound may need two characters. Like SLP1, its letters are not bit fields.
 \item \textbf{ISO 15919} is a standard romanisation of Indic scripts \cite{iso15919}. It is one-to-one
   but not one character per phoneme for Tamil, and it is meant for readers.
-\item \textbf{TSCII} and other older Tamil encodings are glyph-based. \todo{one sentence with a citation}
+\item \textbf{TSCII} 1.7 is an 8-bit code with ASCII in the lower half and Tamil glyphs in the upper
+  half, stored in visual order \cite{tscii}. It encodes shapes, not sounds, and converting it to Unicode
+  is lossy in practice: the 121 noun stems TLP1 rejects in \S\ref{sec:eval} are damage from such a
+  conversion.
+\item \textbf{TACE16}, the 16-bit Tamil encoding adopted by the Government of Tamil Nadu, gives each
+  syllable its own code \cite{tace16}. Its unit is the syllable, not the phoneme.
+\item \textbf{The Common Label Set} (ILSL12) gives the phonemes of 22 Indian languages, Tamil included,
+  shared Roman labels \cite{ilsl12}, and the Unified Parser converts Unicode text to those labels by
+  letter-to-sound rules for speech synthesis \cite{baby2016}. It is the closest earlier phonemic layer
+  for Tamil that we found. Its labels are names, not bit fields, so a class test is a table lookup.
 \end{itemize}
 
 Work on tokenizers for Indian languages bears on why a phonemic layer matters. BHARATI finds the
@@ -130,8 +140,9 @@ the text in SLP1 rather than Devanagari raised metrical alignment by 46\%
 \cite{jagadeeshan2026pingala}, which is evidence in a neighbouring language that a phonemic encoding
 helps a model with metre.
 
-\todo{search for Tamil phonemic encodings in INFITT proceedings and in the Tamil speech literature
-(phone sets for ASR/TTS), and compare}
+We searched the Tamil Internet (INFITT) proceedings and the Tamil speech literature for an earlier
+phonemic byte encoding. We found the phone sets above, used for speech, and none whose code values carry
+the grammar's classes.
 
 \section{The layout}\label{sec:layout}
 
@@ -181,11 +192,13 @@ right for 16 of the 18 consonants.
 
 \paragraph{Extra and control.} The āytam is \hx{80}. The grantha consonants use the same place field as
 the native ones, with places taken from the Sanskrit phonetic tradition as the Siddhāntakaumudī states
-it: \ta{ஜ} \tr{j} is a stop at the palatal place (\hx{91}); the fricatives \ta{ஹ} \tr{h}, \ta{ஶ}
+it \cite{siddhantakaumudi,abhyankar1961}: \ta{ஜ} \tr{j} is a stop at the palatal place (\hx{91}); the fricatives \ta{ஹ} \tr{h}, \ta{ஶ}
 \tr{ś}, \ta{ஷ} \tr{ṣ} and \ta{ஸ} \tr{s} are \hx{A0}--\hx{A3}, at the throat (with the velar row),
 palatal, retroflex and dental places. So \texttt{place(b)} means the same for every consonant, and
 \texttt{harden} maps \ta{ஷ} to \ta{ட்}, the homorganic native stop.
-\todo{check the Siddhāntakaumudī statements against an edition} Control
+The statements are the gloss on Aṣṭādhyāyī 1.1.9: \tr{a-ku-ha-visarjanīyānāṃ kaṇṭhaḥ}
+(throat), \tr{i-cu-ya-śānāṃ tālu} (palate), \tr{ṛ-ṭu-ra-ṣāṇāṃ mūrdhā} (roof) and
+\tr{ḷ-tu-la-sānāṃ dantāḥ} (teeth). Control
 bytes mark a morpheme boundary (\hx{C0}), a word boundary (\hx{C1}) and a compound seam (\hx{C2}).
 
 \section{Classes as masks, sound changes as bit operations}\label{sec:ops}
@@ -213,7 +226,12 @@ assimilate(n, f) (n & ~0x07) | (f & 0x07)
 the following \ta{க்}. In TLP1, \texttt{assimilate(0x54,0x40)} gives \hx{50}, which is \ta{ங்}. A finite-state
 analyser written over Unicode cannot say ``change this nasal's place'', so ThamizhiMorph's source
 deletes the \ta{ம்} and stores the plural suffix spelled \ta{ங்கள்} for this case
-\cite{sarveswaran2021thamizhimorph}. \todo{quote rule R12 exactly, with file and line}
+\cite{sarveswaran2021thamizhimorph}. The rule is line~27 of \texttt{tamil-noun.foma} (in
+\texttt{foma/ThamizhiMorph-Nouns.zip}, commit \texttt{adbacce}):
+\begin{Verbatim}[fontsize=\small,xleftmargin=2em,commandchars=\\\{\}]
+define R12 \ta{ம்}-> 0 ||  _ "^" [\ta{ங்க}]; #For \ta{மரங்கள்}
+\end{Verbatim}
+It deletes \ta{ம்} before a suffix that already begins with \ta{ங்க}.
 
 \paragraph{Computing is not licensing.} The mask computes an assimilated nasal for all six places. The
 grammar licenses fewer: in noun forms only \ta{ம்} assimilates, and \ta{கண்} + \ta{கள்} is \ta{கண்கள்},
@@ -251,7 +269,7 @@ Corpus & Tokens & Round trip OK & Mismatches & Rejected\\
 \midrule
 Noun stems, ThamizhiMorph lexicon & 44,197 & 44,076 & 0 & 121\\
 Generated verb forms, ThamizhiMorph & 1,780,404 & 1,689,283 & 0 & 91,121\\
-UD Tamil treebank tokens \cite{ramasamy2012ttb} & 13,043 & 11,220 & 0 & 1,823\\
+UD Tamil-TTB and Tamil-MWTT tokens \cite{ramasamy2012ttb,krishnamurthy2021mwtt} & 13,043 & 11,220 & 0 & 1,823\\
 \midrule
 Total & 1,837,644 & & 0 & \\
 \bottomrule
@@ -259,7 +277,6 @@ Total & 1,837,644 & & 0 & \\
 \end{table}
 
 Every token that encodes comes back identical to its NFC form (Table~\ref{tab:rt}).
-\todo{MWTT citation}
 
 \subsection{What was rejected}
 
@@ -292,7 +309,8 @@ than a large corpus.
 
 \section{Uses}
 
-TLP1 underlies two systems described elsewhere. \todo{cite the report or preprint}
+TLP1 underlies two systems. The noun grammar and its circuit are public \cite{tgs2026}; the verse
+automaton was presented at ISBIS~2026 \cite{isbis2026} and is not yet published.
 \begin{itemize}
 \item \textbf{Verse.} A finite automaton for the veṇpā metre reads TLP1: a short vowel is a vowel byte
   with bit~3 clear, a long vowel one with bit~3 set, a bare consonant any consonant byte. It accepts
@@ -302,8 +320,9 @@ TLP1 underlies two systems described elsewhere. \todo{cite the report or preprin
 \end{itemize}
 
 A proposed use is tokenization for language models: units that respect phoneme and class boundaries,
-in place of subwords cut by frequency over Unicode. That has not been tested. \todo{run the tokenizer
-comparison before submission, or state it as future work}
+in place of subwords cut by frequency over Unicode. That has not been tested, and we leave it to
+future work: a fair test would train the same model on the same text under both tokenizers and compare
+both compression and downstream scores.
 
 \section{Limitations and open questions}
 
