@@ -50,13 +50,23 @@ ROW = re.compile(r"^(hard|nasal|medial) \\hx\{([0-9A-F]{2})\}--\\hx\{([0-9A-F]{2
 def test_consonant_table():
     rows = ROW.findall(TEX)
     assert [r[0] for r in rows] == ["hard", "nasal", "medial"], "Table 1 rows not found"
+    codec_class = {"hard": T.is_vallinam, "nasal": T.is_mellinam, "medial": T.is_idaiyinam}
     for cls, lo, hi, cells in rows:
-        letters = re.findall(r"\\ta\{([^}]*)\}", cells)
-        assert len(letters) == 6, (cls, letters)
-        lo, hi = int(lo, 16), int(hi, 16)
-        assert hi == lo + 5, cls
-        for i, letter in enumerate(letters):
-            assert _byte(letter) == lo + i, (cls, letter, hex(_byte(letter)), hex(lo + i))
+        cells = cells.split("&")[1:]
+        assert len(cells) == 7, (cls, cells)
+        base = int(lo, 16) & 0xF0
+        seen = []
+        for col, cell in enumerate(cells):
+            letters = re.findall(r"\\ta\{([^}]*)\}", cell)
+            # columns 0-5 hold one place each; column 6 holds places 6 and 7, in that order
+            places = [col] if col < 6 else [6, 7]
+            assert len(letters) in (0, len(places)), (cls, col, letters)
+            for letter, p in zip(letters, places):
+                assert _byte(letter) == base | p, (cls, letter, hex(_byte(letter)), hex(base | p))
+                seen.append(base | p)
+        assert (int(lo, 16), int(hi, 16)) == (min(seen), max(seen)), (cls, lo, hi)
+        # every assigned byte of the class is in the table, and nothing else
+        assert sorted(seen) == sorted(b for b in T._R_C if codec_class[cls](b)), cls
 
 
 # ------------------------------------------------------------------ vowels
@@ -135,16 +145,28 @@ def test_operations():
     assert set(ops) == {"harden", "nasalize", "assimilate"}, sorted(ops)
     consonants = sorted(set(T._C.values()) | set(T._GRANTHA.values()))   # assigned bytes only
     assert len(consonants) == 18 + 5
+    assigned = set(T._R_C) | set(T._R_GRAN)
+
+    def check(name, fn, env, *xs):
+        got = eval(_c_expr(ops[name][1]), env) & 0xFF  # noqa: S307
+        try:
+            want = fn(*xs)
+        except tlp1.TLP1Error:
+            # The codec refuses (ழ், ர்: no stop or nasal at their place). The formula must
+            # then point at no sound at all, so nothing wrong can come out silently.
+            assert got not in assigned, (name, [hex(x) for x in xs], hex(got))
+            return
+        assert got == want, (name, [hex(x) for x in xs])
+
     for name, (args, expr) in ops.items():
         fn = getattr(T, name)
         if len(args) == 1:
             for c in consonants:
-                assert eval(_c_expr(expr), {args[0]: c}) & 0xFF == fn(c), (name, hex(c))  # noqa: S307
+                check(name, fn, {args[0]: c}, c)
         else:
             for x in consonants:
                 for y in consonants:
-                    got = eval(_c_expr(expr), dict(zip(args, (x, y)))) & 0xFF  # noqa: S307
-                    assert got == fn(x, y), (name, hex(x), hex(y))
+                    check(name, fn, dict(zip(args, (x, y))), x, y)
 
 
 def test_assimilation_example():

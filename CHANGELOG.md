@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
-- Paper states that `spec/TLP1.md` is normative and the paper follows it.
-- New `tests/test_paper.py`: reads Table 1, the vowel, āytam and grantha bytes, the class masks, the
-  three sound-change formulas and the assimilation example from `paper/arxiv/tlp1.tex`, and checks them
-  against the codec.
+## 1.2.0-draft (2026-12-07)
+- ழ் moves from 60 to 66 and ர் from 63 to 67, places outside the stop scale. Piṟappiyal 13 names the
+  two together (tongue tip raised, stroking the palate); 1.1 had put them in the empty velar and dental
+  slots. 60 and 63 are retired. **Incompatible with 1.1 for text with ழ or ர.**
+- `harden`, `nasalize` and `assimilate` reject a result with no assigned byte (1.1 turned ழ் into க்).
+- Spec and paper: verse texts in Tamil, the Siddhāntakaumudī statements in Devanagari; the spec is
+  normative and `tests/test_paper.py` checks the paper's values against the codec.
+- `tools/fetch_corpora.sh` and `tools/reproduce_table2.py` reproduce the round-trip table from public
+  corpora at pinned commits; figures unchanged with 1.2.
+- Paper: Noto Serif Devanagari (OFL) added for the Sanskrit lines.
 
 ## 1.1.0-draft (2026-12-07)
 - Grantha consonants get real place values on the consonant place scale, from the Sanskrit phonetic

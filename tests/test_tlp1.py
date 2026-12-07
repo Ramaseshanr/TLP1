@@ -116,8 +116,8 @@ def test_assimilation_m_before_k():
     assert T.assimilate(b("ம"), b("க")) == b("ங")   # maram + kaḷ -> maraṅkaḷ
 
 
-def test_harden_and_nasalize_cover_every_consonant():
-    for ch in T._VALLINAM + T._MELLINAM + T._IDAIYINAM:
+def test_harden_and_nasalize_cover_every_consonant_at_a_stop_place():
+    for ch in T._VALLINAM + T._MELLINAM + [c for c in T._IDAIYINAM if c not in "ழர"]:
         assert T.decode(bytes([T.harden(b(ch))]))      # a real hard consonant
         assert T.decode(bytes([T.nasalize(b(ch))]))    # a real nasal
     assert T.harden(b("ல")) == b("ற")                   # Naṉṉūl 227
@@ -170,6 +170,25 @@ def test_harden_grantha_gives_homorganic_native():
     assert T.harden(T._GRANTHA["ஷ"]) == b("ட")
     assert T.harden(T._GRANTHA["ஸ"]) == b("த")
     assert T.harden(T._GRANTHA["ஹ"]) == b("க")
+
+
+# ------------------------------------------------------------------ ழ் and ர் (version 1.2)
+def test_zha_and_ra_are_off_the_stop_scale():
+    # Piṟappiyal 13 names ர and ழ together: neither is made at a stop place.
+    assert b("ழ") == 0x66 and b("ர") == 0x67
+    for ch in "ழர":
+        for op in (T.harden, T.nasalize):
+            try:
+                op(b(ch))
+            except tlp1.TLP1Error:
+                continue
+            raise AssertionError(f"{op.__name__} accepted {ch}")
+        try:
+            T.assimilate(b("ம"), b(ch))
+        except tlp1.TLP1Error:
+            continue
+        raise AssertionError(f"assimilate accepted {ch}")
+    assert 0x60 not in T._R_C and 0x63 not in T._R_C     # the 1.1 values are retired
 
 
 if __name__ == "__main__":

@@ -65,18 +65,25 @@ _MELLINAM = ["ங", "ஞ", "ண", "ந", "ம", "ன"]
 # DRAFT 2. இடையினம் is placed on the SAME place scale as the other two series, not on an
 # ordinal one, so that ல்/ள் sit at the place of the consonants they alternate with:
 #   ல் -> ற் / ன்  (alveolar, 5)      ள் -> ட் / ண்  (retroflex, 2)
-# ய் (palatal) and வ் (labial) are at their true places too. ழ் and ர் take the velar and
-# dental slots, which இடையினம் leaves empty; those two placements are arbitrary, and that
-# is the price of the layout -- the place field is phonetically true for 16 of 18 மெய்,
-# against 12 of 18 in draft 1. Neither ழ் nor ர் takes part in a place-preserving
-# alternation, so nothing reads their place.
-_IDAIYINAM = ["ழ", "ய", "ள", "ர", "வ", "ல"]
-PLACE_NAMES = ["velar", "palatal", "retroflex", "dental", "labial", "alveolar"]
+# ய் (palatal) and வ் (labial) are at their true places too.
+# VERSION 1.2. ழ் and ர் are not made at any of the six stop places: Piṟappiyal 13 names
+# them together, "நுனி நா அணரி அண்ணம் வருட / ரகார ழகாரம் ஆயிரண்டும் பிறக்கும்" (the tip of
+# the tongue raised, stroking the palate). They take places 6 and 7, outside the stop
+# scale; both stand for that one place, and the two values only keep the bytes apart.
+# Version 1.1 put them in the empty velar (0x60) and dental (0x63) slots, so harden(ழ்)
+# gave க், which means nothing. No stop or nasal exists at places 6 and 7, so harden,
+# nasalize and assimilate now reject them. The place field is true for the 16 consonants
+# in places 0-5.
+_IDAIYINAM = ["ழ", "ய", "ள", "ர", "வ", "ல"]          # traditional order
+_IDAI_PLACE = {"ழ": 6, "ய": 1, "ள": 2, "ர": 7, "வ": 4, "ல": 5}
+PLACE_NAMES = ["velar", "palatal", "retroflex", "dental", "labial", "alveolar",
+               "Piṟappiyal 13 (ḻ)", "Piṟappiyal 13 (r)"]
+STOP_PLACES = 6                                     # places 0-5 have a stop and a nasal
 
 _C = {}
 for i, ch in enumerate(_VALLINAM):  _C[ch] = mey(INAM_VAL, i)
 for i, ch in enumerate(_MELLINAM):  _C[ch] = mey(INAM_MEL, i)
-for i, ch in enumerate(_IDAIYINAM): _C[ch] = mey(INAM_IDAI, i)
+for ch, p in _IDAI_PLACE.items():   _C[ch] = mey(INAM_IDAI, p)
 
 AYTAM = CAT_EXTRA | 0x00
 # VERSION 1.1. The grantha consonants carry a real place, on the MEY place scale, so that
@@ -130,6 +137,8 @@ def to_inam(b, inam):
     மெய்யீற்றுப் புணரியல் hardening rule needed explicit pair maps."""
     if not is_consonantal(b):
         raise TLP1Error(f"not a consonant: 0x{b:02X}")
+    if place(b) >= STOP_PLACES:
+        raise TLP1Error(f"no consonant of that class at the place of 0x{b:02X}")
     return (b & 0x07) | CAT_MEY | inam
 
 def nasalize(b):     return to_inam(b, INAM_MEL)  # -> homorganic மெல்லினம்
@@ -139,7 +148,10 @@ def assimilate(nasal, following):
     0x54 -> 0x50 : one mask, one or."""
     if not (is_consonantal(nasal) and is_consonantal(following)):
         raise TLP1Error(f"not consonants: 0x{nasal:02X}, 0x{following:02X}")
-    return (nasal & ~0x07) | (following & 0x07)
+    out = (nasal & ~0x07) | (following & 0x07)
+    if out not in _R_C and out not in _R_GRAN:
+        raise TLP1Error(f"no consonant at 0x{out:02X}")
+    return out
 
 # ---------------------------------------------------------------- transcode
 class TLP1Error(ValueError):
@@ -229,7 +241,7 @@ def name(b):
         return f"{q}{'ː' if b & NEDIL else ''}"
     if is_mey(b):
         inam = {INAM_VAL: "val", INAM_MEL: "mel", INAM_IDAI: "idai"}[b & INAM_MASK]
-        return f"{_R_C[b]}({inam},{PLACE_NAMES[place(b)] if (b & INAM_MASK) != INAM_IDAI else place(b)})"
+        return f"{_R_C[b]}({inam},{PLACE_NAMES[place(b)]})"
     if b == AYTAM: return "aytam"
     if b in _R_GRAN:
         series = "stop" if (b & SERIES_MASK) == GRANTHA_STOP else "fric"

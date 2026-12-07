@@ -13,10 +13,8 @@ A token counts as:
   REJECTED    it contains something TLP1 cannot represent: punctuation,
               digits, Latin, or malformed Tamil such as an orphan vowel sign
 
-The figures in the specification (1,837,644 tokens, 0 mismatches) came from
-tools/validate_tlp1.py in tamil-grammar-silicon at the commit recorded in
-spec/SOURCE_COMMIT, over noun stems, ThamizhiMorph generated verb forms and the
-UD Tamil treebanks. Those corpora are not redistributed here.
+The figures in the specification and the paper (1,837,644 tokens, 0 mismatches)
+are reproduced by tools/reproduce_table2.py after tools/fetch_corpora.sh.
 """
 import argparse
 import collections

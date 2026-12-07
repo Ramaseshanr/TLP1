@@ -33,6 +33,9 @@
   \edef\tafile{tamil/\pdfmdfivesum{\detokenize{#1}}}%
   \raisebox{-0.42em}[0.75em][0.22em]{\includegraphics{\tafile}}\endgroup}
 
+% Devanagari: set the same way, from fonts/NotoSerifDevanagari-Regular.ttf.
+\let\dev\ta
+
 \newcommand\todo[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
 \newcommand\hx[1]{\texttt{0x#1}}
 \newcommand\tr[1]{\textit{#1}}
@@ -42,7 +45,7 @@
 
 \title{TLP1: a phonemic byte encoding of Tamil\\whose bit fields follow the grammar}
 \author{Ramaseshan Ramachandran\\\small Chennai Mathematical Institute}
-\date{Draft, 7 December 2026 (TLP1 version 1.1)}
+\date{Draft, 7 December 2026 (TLP1 version 1.2)}
 
 \begin{document}
 \maketitle
@@ -81,7 +84,7 @@ This paper makes four contributions.
 \item \textbf{A layout} (\S\ref{sec:layout}) in which the classes of the Tamil tradition are bit fields,
   with the order of the place field quoted from Tolkāppiyam rather than chosen.
 \item \textbf{Sound changes as bit operations} (\S\ref{sec:ops}): hardening, nasalisation and
-  assimilation, each one or two instructions, uniform over all eighteen consonants.
+  assimilation, each one or two instructions, uniform over every consonant at the six stop places.
 \item \textbf{A lossless reference codec} (\S\ref{sec:conv}) with one non-obvious rule: a compound seam
   must be recorded, or two different spellings collapse.
 \item \textbf{An evaluation} (\S\ref{sec:eval}) on 1.8 million tokens with zero mismatches, and a
@@ -104,9 +107,20 @@ have canonical decompositions, so text must be normalised before it is compared
 Tolkāppiyam \cite{tolkappiyam} and Naṉṉūl \cite{nannul} divide the sounds (\tr{eḻuttu}) into twelve
 vowels (\tr{uyir}), five short and seven long, and eighteen consonants (\tr{mey}). The consonants form
 three classes (\tr{iṉam}) of six: hard (\tr{vallinam}), nasal (\tr{mellinam}) and medial
-(\tr{iṭaiyinam}). The rules of sandhi are stated over these classes and over vowel length. Naṉṉūl 227,
-for example, says that \ta{ல்} and \ta{ள்} become \ta{ற்} and \ta{ட்} before a hard consonant in one
-construction, and \ta{ன்} and \ta{ண்} before a nasal.
+(\tr{iṭaiyinam}). The rules of sandhi are stated over these classes and over vowel length. Naṉṉūl 227
+is an example:
+\begin{quote}
+\ta{ல ள வேற்றுமையில் ற டவும் அல்வழி}\\
+\ta{அவற்றோடு உறழ்வும் வலிவரினாம் மெலி}\\
+\ta{மேவின் ன ணவும் இடைவரின் இயல்பும்}\\
+\ta{ஆகும் இரு வழி யானும் என்ப}\\[2pt]
+\tr{la ḷa vēṟṟumaiyil ṟa ṭavum alvaḻi / avaṟṟōṭu uṟaḻvum valivariṉām meli / mēviṉ ṉa ṇavum
+iṭaivariṉ iyalpum / ākum iru vaḻi yāṉum eṉpa}\\[2pt]
+``Before a hard consonant, \ta{ல்} and \ta{ள்} become \ta{ற்} and \ta{ட்} in a case relation, and either
+change or stay in other relations; before a nasal they become \ta{ன்} and \ta{ண்}; before a medial they
+stay as they are, in both relations.''
+\end{quote}
+The verse is stated over the classes: hard, nasal and medial.
 
 The Piṟappiyal chapter of Tolkāppiyam describes how each sound is made. It names the consonants in
 pairs, a hard consonant with its nasal, and gives the articulator the two share.
@@ -160,35 +174,61 @@ So \ta{உ} \tr{u} is \hx{02} and \ta{ஊ} \tr{ū} is \hx{0A}: they differ only 
 \tr{au} are long only.
 
 \paragraph{Consonants.} The class field is \texttt{00} hard, \texttt{01} nasal, \texttt{10} medial. The
-place field runs velar, palatal, retroflex, dental, labial, alveolar (Table~\ref{tab:cons}).
+place field runs velar, palatal, retroflex, dental, labial, alveolar; places 6 and 7 hold \ta{ழ்} and
+\ta{ர்} (Table~\ref{tab:cons}, and \emph{Medials} below).
 
 \begin{table}[ht]
 \centering
 \caption{Consonant bytes. Each row is one class; each column one place.}\label{tab:cons}
-\begin{tabular}{lcccccc}
+\begin{tabular}{lccccccc}
 \toprule
- & velar & palatal & retroflex & dental & labial & alveolar\\
-place \texttt{ppp} & 0 & 1 & 2 & 3 & 4 & 5\\
+ & velar & palatal & retroflex & dental & labial & alveolar & Piṟappiyal 13\\
+place \texttt{ppp} & 0 & 1 & 2 & 3 & 4 & 5 & 6, 7\\
 \midrule
-hard \hx{40}--\hx{45}   & \ta{க்} & \ta{ச்} & \ta{ட்} & \ta{த்} & \ta{ப்} & \ta{ற்}\\
-nasal \hx{50}--\hx{55}  & \ta{ங்} & \ta{ஞ்} & \ta{ண்} & \ta{ந்} & \ta{ம்} & \ta{ன்}\\
-medial \hx{60}--\hx{65} & \ta{ழ்}$^*$ & \ta{ய்} & \ta{ள்} & \ta{ர்}$^*$ & \ta{வ்} & \ta{ல்}\\
+hard \hx{40}--\hx{45}   & \ta{க்} & \ta{ச்} & \ta{ட்} & \ta{த்} & \ta{ப்} & \ta{ற்} & --\\
+nasal \hx{50}--\hx{55}  & \ta{ங்} & \ta{ஞ்} & \ta{ண்} & \ta{ந்} & \ta{ம்} & \ta{ன்} & --\\
+medial \hx{61}--\hx{67} & -- & \ta{ய்} & \ta{ள்} & -- & \ta{வ்} & \ta{ல்} & \ta{ழ்}, \ta{ர்}\\
 \bottomrule
 \end{tabular}\\[2pt]
-{\small $^*$ placed in the two free slots; the value is arbitrary and no operation reads it.}
+{\small \ta{ழ்} is \hx{66} and \ta{ர்} is \hx{67}. \hx{60} and \hx{63} are unassigned.}
 \end{table}
 
 \paragraph{The place field is quoted.} Piṟappiyal 7, 8, 9, 11, 15 and 12 name the pairs \ta{க ங},
-\ta{ச ஞ}, \ta{ட ண}, \ta{த ந}, \ta{ப ம} and \ta{ற ன}, each with one articulator. Verse 7 reads
-\tr{kakāra ṅakāra mutaṉā vaṇṇam}: ``k and ṅ: the root of the tongue against the palate''. In TLP1 each
-pair shares one place value, and the six pairs use the six values once each. A test checks this
-mechanically.
+\ta{ச ஞ}, \ta{ட ண}, \ta{த ந}, \ta{ப ம} and \ta{ற ன}, each with one articulator (Table~\ref{tab:pir}).
+Verse 7 reads \ta{ககார ஙகாரம் முதல் நா அண்ணம்}, \tr{kakāra ṅakāram mutal nā aṇṇam}: ``k and ṅ: the root
+of the tongue against the palate''. In TLP1 each pair shares one place value, and the six pairs use the
+six values once each. A test checks this mechanically.
+
+\begin{table}[ht]
+\centering
+\caption{The Piṟappiyal verses behind the place field (Project Madurai text \cite{tolkappiyam}).}\label{tab:pir}
+\small\setlength{\tabcolsep}{4pt}\begin{tabular}{r p{7.7cm} c >{\raggedright\arraybackslash}p{3.4cm} c}
+\toprule
+Nūṟpā & Text & Pair & Articulator named & \texttt{ppp}\\
+\midrule
+7  & \ta{ககார ஙகாரம் முதல் நா அண்ணம்.} & \ta{க ங} & root of the tongue, palate & 0\\
+8  & \ta{சகார ஞகாரம் இடை நா அண்ணம்.} & \ta{ச ஞ} & middle of the tongue, palate & 1\\
+9  & \ta{டகார ணகாரம் நுனி நா அண்ணம்.} & \ta{ட ண} & tip of the tongue, palate & 2\\
+11 & \ta{அண்ணம் நண்ணிய பல் முதல் மருங்கில்}\newline \ta{நா நுனி பரந்து மெய் உற ஒற்ற}\newline
+     \ta{தாம் இனிது பிறக்கும் தகார நகாரம்.} & \ta{த ந} & tongue tip spread, teeth & 3\\
+15 & \ta{இதழ் இயைந்து பிறக்கும் பகார மகாரம்.} & \ta{ப ம} & the lips meeting & 4\\
+12 & \ta{அணரி நுனி நா அண்ணம் ஒற்ற}\newline \ta{றஃகான் னஃகான் ஆயிரண்டும் பிறக்கும்.}
+   & \ta{ற ன} & raised tip pressing the palate & 5\\
+13 & \ta{நுனி நா அணரி அண்ணம் வருட}\newline \ta{ரகார ழகாரம் ஆயிரண்டும் பிறக்கும்.}
+   & \ta{ர ழ} & raised tip stroking the palate & 6, 7\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{Medials.} The tradition lists the medials in an order that is not a place order. TLP1 puts
 \ta{ள்} and \ta{ல்} at the places of the consonants they alternate with (retroflex and alveolar), and
-\ta{ய்} and \ta{வ்} at their own places. \ta{ழ்} and \ta{ர்} fill the two remaining slots. Those two
-values are arbitrary, and no operation reads them. With this choice the place field is phonetically
-right for 16 of the 18 consonants.
+\ta{ய்} and \ta{வ்} at their own places. \ta{ழ்} and \ta{ர்} are made at none of the six stop places:
+Piṟappiyal 13 names them together, with the tip of the tongue raised and stroking the palate
+(Table~\ref{tab:pir}). They take places 6 and 7, outside the stop scale; both values stand for that one
+place and only keep the two bytes apart. There is no hard consonant or nasal at places 6 and 7, so
+\texttt{harden} and \texttt{nasalize} reject \ta{ழ்} and \ta{ர்} rather than give a wrong sound.
+Version 1.1 had put them in the empty velar and dental slots (\hx{60}, \hx{63}), where \texttt{harden}
+turned \ta{ழ்} into \ta{க்}.
 
 \paragraph{Extra and control.} The āytam is \hx{80}. The grantha consonants use the same place field as
 the native ones, with places taken from the Sanskrit phonetic tradition as the Siddhāntakaumudī states
@@ -196,9 +236,14 @@ it \cite{siddhantakaumudi,abhyankar1961}: \ta{ஜ} \tr{j} is a stop at the palat
 \tr{ś}, \ta{ஷ} \tr{ṣ} and \ta{ஸ} \tr{s} are \hx{A0}--\hx{A3}, at the throat (with the velar row),
 palatal, retroflex and dental places. So \texttt{place(b)} means the same for every consonant, and
 \texttt{harden} maps \ta{ஷ} to \ta{ட்}, the homorganic native stop.
-The statements are the gloss on Aṣṭādhyāyī 1.1.9: \tr{a-ku-ha-visarjanīyānāṃ kaṇṭhaḥ}
-(throat), \tr{i-cu-ya-śānāṃ tālu} (palate), \tr{ṛ-ṭu-ra-ṣāṇāṃ mūrdhā} (roof) and
-\tr{ḷ-tu-la-sānāṃ dantāḥ} (teeth). Control
+The statements are the gloss on Aṣṭādhyāyī 1.1.9:
+\begin{quote}
+\dev{अकुहविसर्जनीयानां कण्ठः ।} \tr{a-ku-ha-visarjanīyānāṃ kaṇṭhaḥ}: \tr{a}, the k-row, \tr{h} and visarga, throat\\
+\dev{इचुयशानां तालु ।} \tr{i-cu-ya-śānāṃ tālu}: \tr{i}, the c-row, \tr{y} and \tr{ś}, palate\\
+\dev{ऋटुरषाणां मूर्धा ।} \tr{ṛ-ṭu-ra-ṣāṇāṃ mūrdhā}: \tr{ṛ}, the ṭ-row, \tr{r} and \tr{ṣ}, roof of the mouth\\
+\dev{ऌतुलसानां दन्ताः ।} \tr{ḷ-tu-la-sānāṃ dantāḥ}: \tr{ḷ}, the t-row, \tr{l} and \tr{s}, teeth
+\end{quote}
+Control
 bytes mark a morpheme boundary (\hx{C0}), a word boundary (\hx{C1}) and a compound seam (\hx{C2}).
 
 \section{Classes as masks, sound changes as bit operations}\label{sec:ops}
@@ -235,8 +280,9 @@ It deletes \ta{ம்} before a suffix that already begins with \ta{ங்க}.
 
 \paragraph{Computing is not licensing.} The mask computes an assimilated nasal for all six places. The
 grammar licenses fewer: in noun forms only \ta{ம்} assimilates, and \ta{கண்} + \ta{கள்} is \ta{கண்கள்},
-not *\ta{கங்கள்}. A rule system on TLP1 must still state which applications are licensed. TLP1 makes the
-rules short; it does not make them true.
+not *\ta{கங்கள்}. So TLP1 shortens how a rule is written, but it does not decide whether the rule
+applies. Which changes the grammar allows, and in which words, must still be stated, with the verse that
+allows them.
 
 \section{Conversion}\label{sec:conv}
 
@@ -248,9 +294,11 @@ category, so damaged text cannot enter unnoticed.
 
 \paragraph{The compound seam.} Well-formed Tamil writes a vowel inside a word as a sign. An independent
 vowel letter right after a consonant therefore marks a joint where sandhi has not been applied:
-\ta{ஆண்ஆட்சி}, as against the sandhi form \ta{ஆணாட்சி}. A first encoder that ignored this mapped both to
-the same bytes. The round trip found 92 such unsegmented compounds in one lexicon. The encoder now emits
-\hx{C2} before such a vowel, and the decoder uses it to restore the independent letter.
+\ta{ஆண்ஆட்சி}, as against the sandhi form \ta{ஆணாட்சி}. The first draft of the TLP1 encoder ignored this
+and mapped both spellings to the same bytes, so one of them could not be recovered. The round trip over
+ThamizhiMorph's noun lexicon (\texttt{Nouns.lexc}) exposed this: 92 of its entries are compounds written
+with the independent vowel, like \ta{ஆண்ஆட்சி}. Since the second draft the encoder emits \hx{C2} before
+such a vowel, and the decoder uses it to restore the independent letter.
 
 The decoder inverts the encoder. A consonant byte followed by a vowel byte becomes a letter with a
 sign; a consonant byte not followed by a vowel gets a pulli; a vowel byte with no consonant before it
@@ -262,7 +310,7 @@ becomes an independent letter.
 
 \begin{table}[ht]
 \centering
-\caption{Round trip Unicode $\to$ TLP1 $\to$ Unicode with the reference codec.}\label{tab:rt}
+\caption{Round trip Unicode $\to$ TLP1 $\to$ Unicode with the reference codec, version 1.2.}\label{tab:rt}
 \begin{tabular}{lrrrr}
 \toprule
 Corpus & Tokens & Round trip OK & Mismatches & Rejected\\
@@ -289,9 +337,12 @@ doubled \ta{ு} or a pulli with no letter under it.
 
 The generated verb forms had passed the transducer's own round trip: analyse a surface, generate from
 the analysis, and get the same surface back. Of the 1,339,024 surfaces that passed that check, 40,143
-(3.00\%) are not well-formed Tamil, and TLP1 rejects them. The transducer is self-consistent, so its
-round trip cannot catch them. The two checks are independent, and a gold set should be filtered by
-both.
+(3.00\%) are not well-formed Tamil, and TLP1 rejects them. This is not a fault of TLP1; it is a limit of
+the transducer's own check. The transducer generates and analyses with the same rules, so a malformed
+form that it generates is analysed back to the same form, and its round trip reports success. Only a
+check from outside the transducer can see the error. TLP1 is such a check, because it has no byte for
+a vowel sign without a consonant. A gold set built from forms that passed a transducer's round trip
+should therefore also pass an independent check like this one.
 
 \subsection{The place field}
 
@@ -301,8 +352,16 @@ All six Piṟappiyal pairs share one place value in TLP1, and the six values are
 
 The first layout numbered the medials in the tradition's list order. Nasalisation as
 \texttt{b | 0x10} then worked for hard consonants and failed for \ta{ல்}, giving the byte \hx{72},
-which is not a sound. The error was found by deriving two forms that Naṉṉūl 327 licenses; the 1.8
-million corpus tokens had not exercised the case. Hardening under Naṉṉūl 227 hit the same problem
+which is not a sound. The error was found by deriving two forms that Naṉṉūl 327 licenses,
+\ta{சென்மார்} (\ta{செல்} + \tr{-mār}) and \ta{கொண்மார்} (\ta{கொள்} + \tr{-mār}):
+\begin{quote}
+\ta{அர் ஆர் ப ஊர் அகரம் மார் ஈற்ற}\\
+\ta{பல்லோர் படர்க்கை மார் வினையொடு முடிமே}\\[2pt]
+\tr{ar ār pa ūr akaram mār īṟṟa / pallōr paṭarkkai mār viṉaiyoṭu muṭimē}\\[2pt]
+``Verbs of the third person plural rational end in \tr{-ar}, \tr{-ār}, \tr{-pa}, \tr{-ūr}, \tr{-a} and
+\tr{-mār}; a \tr{-mār} form is completed by a following verb.''
+\end{quote}
+The 1.8 million corpus tokens had not exercised the case. Hardening under Naṉṉūl 227 hit the same problem
 independently. The second layout moved \ta{ல்} and \ta{ள்} to the places of the sounds they alternate
 with, and both operations became uniform. A rule from the grammar was a better test of the encoding
 than a large corpus.
@@ -345,9 +404,9 @@ the specification differ, the specification governs. A test in the repository
 (\texttt{tests/test\_paper.py}) reads the byte values, masks and operations printed in this paper and
 checks them against the reference codec.
 Specification, reference codec and tests: \url{https://github.com/Ramaseshanr/TLP1}, archived as
-\href{https://doi.org/10.5281/zenodo.24912177}{doi:10.5281/zenodo.24912177} (all versions). Code under the Apache License 2.0; specification and paper under CC BY 4.0. The
-corpus figures were produced by \texttt{tools/validate\_tlp1.py} in tamil-grammar-silicon at commit
-\texttt{a84ad27}; the corpora themselves are not redistributed.
+\href{https://doi.org/10.5281/zenodo.24912177}{doi:10.5281/zenodo.24912177} (all versions). Code under the Apache License 2.0; specification and paper under CC BY 4.0. Table~\ref{tab:rt}
+is reproduced by \texttt{tools/reproduce\_table2.py}; \texttt{tools/fetch\_corpora.sh} fetches the three
+corpora at the commits measured. They are public but are not redistributed with TLP1.
 
 \bibliographystyle{plain}
 \bibliography{refs}

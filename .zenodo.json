@@ -1,7 +1,7 @@
 {
   "title": "TLP1: Tamil Linear Phonemic encoding (specification and reference codec)",
   "upload_type": "software",
-  "version": "1.1.0-draft",
+  "version": "1.2.0-draft",
   "description": "TLP1 encodes Tamil as one byte per phoneme. The bit fields of each byte follow the sound classes of the Tamil grammatical tradition (category, consonant class, vowel length, place of articulation), with the place order taken from Tolkāppiyam, Piṟappiyal. The deposit contains the specification, a reference encoder and decoder from Unicode, and tests.",
   "creators": [
     {

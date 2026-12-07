@@ -1,7 +1,7 @@
 # TLP1: Tamil Linear Phonemic encoding
 
-**Specification, version 1.1 (draft)** · 2026-12-07
-Previous: 1.0 (draft, 2026-12-06); draft 2 (2026-10-16) and draft 1 (2026-09-29), in tamil-grammar-silicon (`spec/TLP1.md`).
+**Specification, version 1.2 (draft)** · 2026-12-07
+Previous: 1.1 (draft, 2026-12-07); 1.0 (draft, 2026-12-06); draft 2 (2026-10-16) and draft 1 (2026-09-29), in tamil-grammar-silicon (`spec/TLP1.md`).
 Reference implementation: `src/tlp1/codec.py`. Tests: `tests/test_tlp1.py`.
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
@@ -73,19 +73,29 @@ unassigned (see §10, item 3).
 
 ### 4.2 Consonants
 
-Class `cc`: `00` hard, `01` nasal, `10` medial. Bit 3 is 0. Place `ppp`, 0–5:
+Class `cc`: `00` hard, `01` nasal, `10` medial. Bit 3 is 0. Place `ppp`: 0–5 are the six stop
+places; 6 and 7 are outside the stop scale.
 
-| Class | 0 velar | 1 palatal | 2 retroflex | 3 dental | 4 labial | 5 alveolar |
-|---|---|---|---|---|---|---|
-| hard `40–45` | க் k | ச் c | ட் ṭ | த் t | ப் p | ற் ṟ |
-| nasal `50–55` | ங் ṅ | ஞ் ñ | ண் ṇ | ந் n | ம் m | ன் ṉ |
-| medial `60–65` | ழ் ḻ * | ய் y | ள் ḷ | ர் r * | வ் v | ல் l |
+| Class | 0 velar | 1 palatal | 2 retroflex | 3 dental | 4 labial | 5 alveolar | 6, 7 (Piṟappiyal 13) |
+|---|---|---|---|---|---|---|---|
+| hard `40–45` | க் k | ச் c | ட் ṭ | த் t | ப் p | ற் ṟ | — |
+| nasal `50–55` | ங் ṅ | ஞ் ñ | ண் ṇ | ந் n | ம் m | ன் ṉ | — |
+| medial | — | ய் y `61` | ள் ḷ `62` * | — | வ் v `64` | ல் l `65` * | ழ் ḻ `66`, ர் r `67` |
 
-A hard consonant and its nasal share their place bits.
+A hard consonant and its nasal share their place bits. `60` and `63` are unassigned.
 
 \* ள் and ல் sit at the places of the consonants they alternate with (ள் with ட்/ண், ல் with ற்/ன்).
-ய் and வ் are at their own places. ழ் and ர் fill the two slots the medials leave empty. Their place
-values are arbitrary, and no operation in this specification reads them.
+ய் and வ் are at their own places.
+
+ழ் and ர் are not made at any of the six stop places. Piṟappiyal 13 names them together:
+
+> நுனி நா அணரி அண்ணம் வருட / ரகார ழகாரம் ஆயிரண்டும் பிறக்கும்.
+> *nuṉi nā aṇari aṇṇam varuṭa / rakāra ḻakāram āyiraṇṭum piṟakkum.*
+> "With the tip of the tongue raised and stroking the palate, the two, r and ḻ, are made."
+
+They take places 6 and 7. Both values stand for that one place; the two values only keep the bytes
+apart. No hard consonant or nasal exists at places 6 and 7 (§8). Version 1.1 put ழ் at `60` (velar) and
+ர் at `63` (dental), only because those slots were free; those values are retired.
 
 ### 4.3 Extra and control
 
@@ -109,10 +119,10 @@ tradition gives, as quoted in the Siddhāntakaumudī:
 
 | Statement | Says | Letters | ppp |
 |---|---|---|---|
-| *a-ku-ha-visarjanīyānāṃ kaṇṭhaḥ* | *a*, the k-row, *h* and visarga are throat sounds | ஹ | 0 (with க) |
-| *i-cu-ya-śānāṃ tālu* | *i*, the c-row, *y* and *ś* are palatal | ஜ, ஶ | 1 (with ச) |
-| *ṛ-ṭu-ra-ṣāṇāṃ mūrdhā* | *ṛ*, the ṭ-row, *r* and *ṣ* are retroflex | ஷ | 2 (with ட) |
-| *ḷ-tu-la-sānāṃ dantāḥ* | *ḷ*, the t-row, *l* and *s* are dental | ஸ | 3 (with த) |
+| अकुहविसर्जनीयानां कण्ठः *a-ku-ha-visarjanīyānāṃ kaṇṭhaḥ* | *a*, the k-row, *h* and visarga are throat sounds | ஹ | 0 (with க) |
+| इचुयशानां तालु *i-cu-ya-śānāṃ tālu* | *i*, the c-row, *y* and *ś* are palatal | ஜ, ஶ | 1 (with ச) |
+| ऋटुरषाणां मूर्धा *ṛ-ṭu-ra-ṣāṇāṃ mūrdhā* | *ṛ*, the ṭ-row, *r* and *ṣ* are retroflex | ஷ | 2 (with ட) |
+| ऌतुलसानां दन्ताः *ḷ-tu-la-sānāṃ dantāḥ* | *ḷ*, the t-row, *l* and *s* are dental | ஸ | 3 (with த) |
 
 The stop ஜ is in series 01 and the four fricatives (*ūṣman*) in series 10, so "is a grantha fricative"
 is the mask `(b & 0xF0) == 0xA0`. Within series 10 the bytes run in place order, A0 to A3. Place 0 for
@@ -123,14 +133,15 @@ is the mask `(b & 0xF0) == 0xA0`. Within series 10 the bytes run in place order,
 The order of the place field is not an analysis made for TLP1. Tolkāppiyam, Eḻuttatikāram,
 Piṟappiyal, names one pair of consonants per nūṟpā and the articulator the pair shares:
 
-| Nūṟpā | Pair | Articulator named | ppp |
-|---|---|---|---|
-| 7 | க ங | root of the tongue, palate | 0 |
-| 8 | ச ஞ | middle of the tongue, palate | 1 |
-| 9 | ட ண | tip of the tongue, palate | 2 |
-| 11 | த ந | tongue tip spread, at the teeth | 3 |
-| 15 | ப ம | the lips meeting | 4 |
-| 12 | ற ன | raised tongue tip against the palate | 5 |
+| Nūṟpā | Text (Project Madurai) | Pair | Articulator named | ppp |
+|---|---|---|---|---|
+| 7 | ககார ஙகாரம் முதல் நா அண்ணம். | க ங | root of the tongue, palate | 0 |
+| 8 | சகார ஞகாரம் இடை நா அண்ணம். | ச ஞ | middle of the tongue, palate | 1 |
+| 9 | டகார ணகாரம் நுனி நா அண்ணம். | ட ண | tip of the tongue, palate | 2 |
+| 11 | அண்ணம் நண்ணிய பல் முதல் மருங்கில் / நா நுனி பரந்து மெய் உற ஒற்ற / தாம் இனிது பிறக்கும் தகார நகாரம். | த ந | tongue tip spread, at the root of the teeth | 3 |
+| 15 | இதழ் இயைந்து பிறக்கும் பகார மகாரம். | ப ம | the lips meeting | 4 |
+| 12 | அணரி நுனி நா அண்ணம் ஒற்ற / றஃகான் னஃகான் ஆயிரண்டும் பிறக்கும். | ற ன | raised tongue tip pressing the palate | 5 |
+| 13 | நுனி நா அணரி அண்ணம் வருட / ரகார ழகாரம் ஆயிரண்டும் பிறக்கும். | ர ழ | tongue tip raised, stroking the palate | 6, 7 (§4.2) |
 
 Naṉṉūl 79 states the first three in one verse. Each pair shares one place value, and the six pairs use
 the six values once each. `tests/test_tlp1.py` checks this.
@@ -203,7 +214,9 @@ assimilate(n,f)  (n & ~0x07) | (f & 0x07) give n the place of f
 ```
 
 `harden`, `nasalize` and `assimilate` are defined on consonantal bytes only, native or grantha, and an
-implementation MUST reject any other byte. (Version 1.0 did not say this; its reference codec turned ஜ
+implementation MUST reject any other byte. It MUST also reject a result that is not an assigned byte:
+there is no hard consonant or nasal at places 6 and 7, so `harden(ழ்)`, `nasalize(ர்)` and
+`assimilate(ம், ழ்)` are errors. (In 1.1 `harden(ழ்)` gave க், which means nothing.) (Version 1.0 did not say this; its reference codec turned ஜ
 into க் under `harden`.) On a grantha byte they give the native consonant at the same place:
 `harden(ஜ) = ச்`, `harden(ஷ) = ட்`, `harden(ஸ) = த்`, `harden(ஹ) = க்`.
 
@@ -220,16 +233,16 @@ comes from.
 An encoder conforms if, for every Unicode string, it either rejects the string or produces the bytes
 §6 defines. A decoder conforms if it produces the string §7 defines and rejects unassigned bytes.
 
-Measured with the reference codec of version 1.0 (tamil-grammar-silicon, `tools/validate_tlp1.py`,
-commit in `SOURCE_COMMIT`). Version 1.1 changes the grantha byte values and adds the compound seam after
-a grantha consonant; neither can turn a round trip that succeeded into a mismatch, but the figures
-have not yet been re-measured with 1.1:
+Measured with the reference codec of version 1.2: `sh tools/fetch_corpora.sh`, then
+`python3 tools/reproduce_table2.py`. The corpora are fetched at pinned commits and are not
+redistributed. Version 1.0 gave the same figures (tamil-grammar-silicon, `tools/validate_tlp1.py`,
+commit in `SOURCE_COMMIT`):
 
 | Corpus | Tokens | Round trip OK | Mismatches | Rejected |
 |---|---:|---:|---:|---:|
 | Noun stems (ThamizhiMorph `Nouns.lexc`) | 44,197 | 44,076 | 0 | 121 |
 | Generated verb forms (ThamizhiMorph) | 1,780,404 | 1,689,283 | 0 | 91,121 |
-| UD Tamil treebank tokens | 13,043 | 11,220 | 0 | 1,823 |
+| UD Tamil-TTB and Tamil-MWTT tokens | 13,043 | 11,220 | 0 | 1,823 |
 | **Total** | **1,837,644** | | **0** | |
 
 The rejections are damaged or non-Tamil tokens: encoding damage in stems, orphan vowel signs and
@@ -252,6 +265,10 @@ orphan pulli in generated verbs, punctuation and digits in the treebank.
 
 ## 11. Version history
 
+- **1.2 (draft), 2026-12-07.** ழ் moves from 60 to 66 and ர் from 63 to 67, places outside the stop
+  scale, because Piṟappiyal 13 makes them at neither the velar nor the dental place. 60 and 63 are
+  retired. Operations reject a result with no assigned byte. Not compatible with 1.1 for any text
+  containing ழ or ர.
 - **1.1 (draft), 2026-12-07.** Grantha consonants get real place values, from the Sanskrit phonetic
   tradition, in two series: ஜ 91; ஹ ஶ ஷ ஸ A0–A3. The 1.0 values 90–94 are retired. Operations reject
   non-consonants. The compound seam is also recorded after a grantha consonant (1.0 decoded ஜ்அ as ஜ).
