@@ -19,6 +19,7 @@ operations.
 | `spec/TLP1.md` | The specification, version 1.1 (draft) |
 | `src/tlp1/` | Reference codec: `encode`, `decode`, `roundtrip`, class tests and operations |
 | `tests/test_tlp1.py` | Round trip, rejection, layout and Piṟappiyal checks |
+| `tests/test_paper.py` | Checks the byte values, masks and operations printed in the paper against the codec |
 | `tools/validate_corpus.py` | Round-trip any token list or CoNLL-U file |
 | `paper/arxiv/` | The paper in LaTeX for arXiv (`make`, `make arxiv`) |
 

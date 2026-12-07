@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Paper states that `spec/TLP1.md` is normative and the paper follows it.
+- New `tests/test_paper.py`: reads Table 1, the vowel, āytam and grantha bytes, the class masks, the
+  three sound-change formulas and the assimilation example from `paper/arxiv/tlp1.tex`, and checks them
+  against the codec.
+
 ## 1.1.0-draft (2026-12-07)
 - Grantha consonants get real place values on the consonant place scale, from the Sanskrit phonetic
   tradition (Siddhāntakaumudī): ஜ = 91 (stop, palatal); ஹ ஶ ஷ ஸ = A0 A1 A2 A3 (fricatives, places 0–3).
