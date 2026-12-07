@@ -1,5 +1,7 @@
 # TLP1: Tamil Linear Phonemic encoding
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24912177.svg)](https://doi.org/10.5281/zenodo.24912177)
+
 TLP1 stores Tamil text as one byte per phoneme. The bits of each byte are the sound classes of the Tamil
 grammatical tradition: vowel or consonant, short or long, hard, nasal or medial, and place of
 articulation. A class test is a mask and a compare; a sound change between classes is one or two bit
@@ -49,3 +51,7 @@ TLP1 was developed in [tamil-grammar-silicon](https://github.com/Ramaseshanr/tam
 ## Licence
 
 Code: Apache License 2.0 (`LICENSE`). Specification and paper: CC BY 4.0 (`LICENSE-docs`).
+
+## Citing
+
+Cite TLP1 as archived on Zenodo, [doi:10.5281/zenodo.24912177](https://doi.org/10.5281/zenodo.24912177) (all versions). `CITATION.cff` has the details.
