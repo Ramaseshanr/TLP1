@@ -14,7 +14,7 @@ operations.
 
 | Path | What |
 |---|---|
-| `spec/TLP1.md` | The specification, version 1.0 (draft) |
+| `spec/TLP1.md` | The specification, version 1.1 (draft) |
 | `src/tlp1/` | Reference codec: `encode`, `decode`, `roundtrip`, class tests and operations |
 | `tests/test_tlp1.py` | Round trip, rejection, layout and Piṟappiyal checks |
 | `tools/validate_corpus.py` | Round-trip any token list or CoNLL-U file |
@@ -43,8 +43,8 @@ python3 tests/test_tlp1.py
 ## Origin
 
 TLP1 was developed in [tamil-grammar-silicon](https://github.com/Ramaseshanr/tamil-grammar-silicon)
-(`spec/TLP1.md`, `tools/tlp1.py`). The codec here is that file at the commit in `spec/SOURCE_COMMIT`,
-unchanged. The corpus figures in the specification were measured there.
+(`spec/TLP1.md`, `tools/tlp1.py`). The codec here started as that file at the commit in
+`spec/SOURCE_COMMIT` (version 1.0); version 1.1 changes the grantha bytes and is no longer identical. The corpus figures in the specification were measured there.
 
 ## Licence
 

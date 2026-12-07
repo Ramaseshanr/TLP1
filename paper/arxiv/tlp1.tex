@@ -42,7 +42,7 @@
 
 \title{TLP1: a phonemic byte encoding of Tamil\\whose bit fields follow the grammar}
 \author{Ramaseshan Ramachandran\\\small\todo{affiliation, contact}}
-\date{Draft, 6 December 2026}
+\date{Draft, 7 December 2026 (TLP1 version 1.1)}
 
 \begin{document}
 \maketitle
@@ -179,7 +179,13 @@ mechanically.
 values are arbitrary, and no operation reads them. With this choice the place field is phonetically
 right for 16 of the 18 consonants.
 
-\paragraph{Extra and control.} The āytam is \hx{80}, the grantha letters \hx{90}--\hx{94}. Control
+\paragraph{Extra and control.} The āytam is \hx{80}. The grantha consonants use the same place field as
+the native ones, with places taken from the Sanskrit phonetic tradition as the Siddhāntakaumudī states
+it: \ta{ஜ} \tr{j} is a stop at the palatal place (\hx{91}); the fricatives \ta{ஹ} \tr{h}, \ta{ஶ}
+\tr{ś}, \ta{ஷ} \tr{ṣ} and \ta{ஸ} \tr{s} are \hx{A0}--\hx{A3}, at the throat (with the velar row),
+palatal, retroflex and dental places. So \texttt{place(b)} means the same for every consonant, and
+\texttt{harden} maps \ta{ஷ} to \ta{ட்}, the homorganic native stop.
+\todo{check the Siddhāntakaumudī statements against an edition} Control
 bytes mark a morpheme boundary (\hx{C0}), a word boundary (\hx{C1}) and a compound seam (\hx{C2}).
 
 \section{Classes as masks, sound changes as bit operations}\label{sec:ops}
@@ -302,7 +308,8 @@ comparison before submission, or state it as future work}
 \section{Limitations and open questions}
 
 \begin{itemize}
-\item \textbf{Grantha} letters are outside the class fields, so class rules cannot match them.
+\item \textbf{Grantha} letters have places but sit outside the native class fields, so no vallinam,
+  mellinam or iṭaiyinam rule matches them. Voicing, which separates \ta{ஜ} from \ta{ச}, is not encoded.
 \item \textbf{\ta{ஐ} and \ta{ஔ}} are single long vowels; rules that need their second part would need
   another choice.
 \item \textbf{The shortened \ta{ஐ}} of prosody has no byte. One verse engine uses the unassigned

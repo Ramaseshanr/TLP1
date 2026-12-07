@@ -1,7 +1,7 @@
 # TLP1: Tamil Linear Phonemic encoding
 
-**Specification, version 1.0 (draft)** · 2026-12-06
-Previous: draft 2 (2026-10-16) and draft 1 (2026-09-29), in tamil-grammar-silicon (`spec/TLP1.md`).
+**Specification, version 1.1 (draft)** · 2026-12-07
+Previous: 1.0 (draft, 2026-12-06); draft 2 (2026-10-16) and draft 1 (2026-09-29), in tamil-grammar-silicon (`spec/TLP1.md`).
 Reference implementation: `src/tlp1/codec.py`. Tests: `tests/test_tlp1.py`.
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
@@ -54,7 +54,7 @@ grammar's classes are fields.
 bit        7 6 | 5 4 | 3 | 2 1 0
 vowel      0 0 | 0 0 | L | q q q     L = length (0 short, 1 long), qqq = quality
 consonant  0 1 | c c | 0 | p p p     cc = class, ppp = place
-extra      1 0 | ...                 āytam, grantha
+extra      1 0 | s s | 0 | p p p     ss = series (00 āytam, 01 grantha stop, 10 grantha fricative), ppp = place
 control    1 1 | ...                 boundaries
 ```
 
@@ -92,12 +92,31 @@ values are arbitrary, and no operation in this specification reads them.
 | Byte | Meaning |
 |---|---|
 | 80 | ஆய்தம் ஃ |
-| 90 91 92 93 94 | ஜ ஷ ஸ ஹ ஶ (க்ஷ is encoded as க் followed by ஷ) |
+| 91 | ஜ *j*, grantha stop, palatal |
+| A0 A1 A2 A3 | ஹ *h*, ஶ *ś*, ஷ *ṣ*, ஸ *s*: grantha fricatives, at places 0–3 |
 | C0 | morpheme boundary |
 | C1 | word boundary |
 | C2 | compound seam (§6.3) |
 
-Every byte not listed in §4 is unassigned. A decoder MUST reject it.
+Every byte not listed in §4 is unassigned. A decoder MUST reject it. In particular 90, 92, 93 and 94,
+the grantha values of version 1.0, are retired. க்ஷ is encoded as க் followed by ஷ: `40 A2`.
+
+### 4.4 Grantha places
+
+The grantha consonants have the same place field as the native ones, so `place(b)` means the same thing
+for every consonant byte. Their places are not chosen; they are the ones the Sanskrit phonetic
+tradition gives, as quoted in the Siddhāntakaumudī:
+
+| Statement | Says | Letters | ppp |
+|---|---|---|---|
+| *a-ku-ha-visarjanīyānāṃ kaṇṭhaḥ* | *a*, the k-row, *h* and visarga are throat sounds | ஹ | 0 (with க) |
+| *i-cu-ya-śānāṃ tālu* | *i*, the c-row, *y* and *ś* are palatal | ஜ, ஶ | 1 (with ச) |
+| *ṛ-ṭu-ra-ṣāṇāṃ mūrdhā* | *ṛ*, the ṭ-row, *r* and *ṣ* are retroflex | ஷ | 2 (with ட) |
+| *ḷ-tu-la-sānāṃ dantāḥ* | *ḷ*, the t-row, *l* and *s* are dental | ஸ | 3 (with த) |
+
+The stop ஜ is in series 01 and the four fricatives (*ūṣman*) in series 10, so "is a grantha fricative"
+is the mask `(b & 0xF0) == 0xA0`. Within series 10 the bytes run in place order, A0 to A3. Place 0 for
+ஹ is the throat, which the tradition groups with the velar row; it is not a velar articulation.
 
 ## 5. The place field is quoted
 
@@ -142,7 +161,7 @@ before encoding. A pass-through would let damaged text in without notice.
 ### 6.3 The compound seam
 
 Well-formed Tamil writes a vowel inside a word as a sign. An independent vowel letter directly after a
-consonant therefore marks a joint across which the sandhi has not been applied, as in ஆண்ஆட்சி against
+consonant, native or grantha, therefore marks a joint across which the sandhi has not been applied, as in ஆண்ஆட்சி against
 ஆணாட்சி. The encoder MUST emit C2 before such a vowel. Without it the two spellings get the same bytes
 and the encoding is not lossless.
 
@@ -172,7 +191,9 @@ is_long(b)       is_vowel(b) and (b & 0x08)
 is_hard(b)       (b & 0xF0) == 0x40
 is_nasal(b)      (b & 0xF0) == 0x50
 is_medial(b)     (b & 0xF0) == 0x60
-place(b)         b & 0x07
+is_grantha(b)    (b & 0xC0) == 0x80 and (b & 0x30) in {0x10, 0x20}
+is_consonantal(b) is_consonant(b) or is_grantha(b)
+place(b)         b & 0x07                  for any consonantal byte
 
 lengthen(v)      v | 0x08
 shorten(v)       v & ~0x08
@@ -181,9 +202,15 @@ nasalize(c)      (c & 0x07) | 0x50       keep the place, make it nasal
 assimilate(n,f)  (n & ~0x07) | (f & 0x07) give n the place of f
 ```
 
+`harden`, `nasalize` and `assimilate` are defined on consonantal bytes only, native or grantha, and an
+implementation MUST reject any other byte. (Version 1.0 did not say this; its reference codec turned ஜ
+into க் under `harden`.) On a grantha byte they give the native consonant at the same place:
+`harden(ஜ) = ச்`, `harden(ஷ) = ட்`, `harden(ஸ) = த்`, `harden(ஹ) = க்`.
+
 Example: ம் + க in மரம் + கள். `assimilate(0x54, 0x40) = 0x50` = ங், giving மரங்கள்.
 
-**These operations compute; they do not license.** The mask computes six results for assimilation,
+**These operations compute; they do not license.** Loan adaptation shows it: ஷ becoming ட, as in
+விஷம் and விடம், is the homorganic change; ஸ usually becomes ச, as in ஸபை and சபை, which is not. The mask computes six results for assimilation,
 one per place. The grammar licenses fewer. In noun forms only ம் assimilates: கண் + கள் is கண்கள், not
 *கங்கள். A rule system built on TLP1 MUST say which applications are licensed and where the licence
 comes from.
@@ -193,8 +220,10 @@ comes from.
 An encoder conforms if, for every Unicode string, it either rejects the string or produces the bytes
 §6 defines. A decoder conforms if it produces the string §7 defines and rejects unassigned bytes.
 
-Measured with the reference codec (tamil-grammar-silicon, `tools/validate_tlp1.py`, commit in
-`SOURCE_COMMIT`):
+Measured with the reference codec of version 1.0 (tamil-grammar-silicon, `tools/validate_tlp1.py`,
+commit in `SOURCE_COMMIT`). Version 1.1 changes the grantha byte values and adds the compound seam after
+a grantha consonant; neither can turn a round trip that succeeded into a mismatch, but the figures
+have not yet been re-measured with 1.1:
 
 | Corpus | Tokens | Round trip OK | Mismatches | Rejected |
 |---|---:|---:|---:|---:|
@@ -208,9 +237,10 @@ orphan pulli in generated verbs, punctuation and digits in the treebank.
 
 ## 10. Open issues
 
-1. **Grantha.** The five loan consonants are in the extra category, outside the class fields, so no
-   class rule can match them. Correct for classical Tamil; possibly wrong for modern text, where ஜ
-   behaves like a palatal.
+1. **Grantha.** Since 1.1 the five loan consonants have real places (§4.4), but they stay outside the
+   native class fields: no vallinam, mellinam or iṭaiyinam test matches them, which is right for
+   classical Tamil. Whether modern text should treat ஜ as a palatal stop for some rules is open.
+   Voicing, which distinguishes ஜ from ச, is not encoded (§1).
 2. **ஐ and ஔ** are single long vowels, following Tolkāppiyam. Sandhi rules that need their second part
    would need another choice.
 3. **The shortened ஐ** (aikāra kuṟukkam), which prosody counts as short, has no byte. One downstream
@@ -222,6 +252,10 @@ orphan pulli in generated verbs, punctuation and digits in the treebank.
 
 ## 11. Version history
 
+- **1.1 (draft), 2026-12-07.** Grantha consonants get real place values, from the Sanskrit phonetic
+  tradition, in two series: ஜ 91; ஹ ஶ ஷ ஸ A0–A3. The 1.0 values 90–94 are retired. Operations reject
+  non-consonants. The compound seam is also recorded after a grantha consonant (1.0 decoded ஜ்அ as ஜ).
+  Not compatible with 1.0 for text containing grantha letters.
 - **1.0 (draft), 2026-12-06.** This document. Same byte values as draft 2. Rewritten as a standalone
   specification; conformance (§9) and the unassigned 05 (§10.3) added.
 - **Draft 2, 2026-10-16.** Medials placed on the same place scale as the other classes, so that

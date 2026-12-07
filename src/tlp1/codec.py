@@ -13,7 +13,8 @@ the grammar actually performs are single mask operations.
 
     CAT 00 UYIR   (vowel)      bit3 = nedil/length, bits2-0 = quality
     CAT 01 MEY    (consonant)  bits5-4 = inam, bits2-0 = index within inam
-    CAT 10 EXTRA  (aytam, grantha)
+    CAT 10 EXTRA  bits5-4 = series: 00 aytam, 01 grantha stop, 10 grantha fricative;
+                  bits2-0 = place, on the same scale as MEY (version 1.1)
     CAT 11 CTRL   (boundaries)
 
 Vallinam and mellinam share their index axis as PLACE, in the traditional
@@ -78,7 +79,24 @@ for i, ch in enumerate(_MELLINAM):  _C[ch] = mey(INAM_MEL, i)
 for i, ch in enumerate(_IDAIYINAM): _C[ch] = mey(INAM_IDAI, i)
 
 AYTAM = CAT_EXTRA | 0x00
-_GRANTHA = {"ஜ": 0x90, "ஷ": 0x91, "ஸ": 0x92, "ஹ": 0x93, "ஶ": 0x94}
+# VERSION 1.1. The grantha consonants carry a real place, on the MEY place scale, so that
+# place(b) means the same thing for every consonant. The places are those the Sanskrit
+# phonetic tradition gives (Siddhāntakaumudī, after Pāṇinian śikṣā):
+#   a-ku-ha-visarjanīyānāṃ kaṇṭhaḥ    h is a throat sound with the k-row   -> place 0
+#   i-cu-ya-śānāṃ tālu                j (cu) and ś are palatal             -> place 1
+#   ṛ-ṭu-ra-ṣāṇāṃ mūrdhā              ṣ is retroflex                       -> place 2
+#   ḷ-tu-la-sānāṃ dantāḥ              s is dental                          -> place 3
+# Series 01 holds the stop ஜ; series 10 the fricatives (ūṣman) ஹ ஶ ஷ ஸ, in place order.
+# Version 1.0 numbered them 0x90-0x94 in list order; those values are retired.
+GRANTHA_STOP, GRANTHA_FRIC = 0x10, 0x20
+SERIES_MASK = 0x30
+_GRANTHA = {
+    "ஜ": CAT_EXTRA | GRANTHA_STOP | 1,     # 0x91  ja, palatal
+    "ஹ": CAT_EXTRA | GRANTHA_FRIC | 0,     # 0xA0  ha, throat (velar row)
+    "ஶ": CAT_EXTRA | GRANTHA_FRIC | 1,     # 0xA1  śa, palatal
+    "ஷ": CAT_EXTRA | GRANTHA_FRIC | 2,     # 0xA2  ṣa, retroflex
+    "ஸ": CAT_EXTRA | GRANTHA_FRIC | 3,     # 0xA3  sa, dental
+}
 
 PULLI = "்"
 
@@ -96,7 +114,9 @@ def is_mellinam(b):  return (b & (CAT_MASK | INAM_MASK)) == (CAT_MEY | INAM_MEL)
 def is_idaiyinam(b): return (b & (CAT_MASK | INAM_MASK)) == (CAT_MEY | INAM_IDAI)
 def is_nedil(b):     return is_uyir(b) and bool(b & NEDIL)
 def is_kuril(b):     return is_uyir(b) and not (b & NEDIL)
-def place(b):        return b & 0x07
+def is_grantha(b):   return (b & CAT_MASK) == CAT_EXTRA and (b & SERIES_MASK) in (GRANTHA_STOP, GRANTHA_FRIC)
+def is_consonantal(b): return is_mey(b) or is_grantha(b)   # any consonant, native or grantha
+def place(b):        return b & 0x07                      # meaningful for MEY and grantha bytes
 
 # ------------------------------------------------- single-op rule primitives
 def lengthen(b):     return b | NEDIL             # kuril -> nedil
@@ -108,6 +128,8 @@ def to_inam(b, inam):
     வல்லினம் -> மெல்லினம்; ல் and ள் were numbered on an ordinal scale, so the same
     expression produced 0x72, which is not a phoneme, and both `nasalize` and the
     மெய்யீற்றுப் புணரியல் hardening rule needed explicit pair maps."""
+    if not is_consonantal(b):
+        raise TLP1Error(f"not a consonant: 0x{b:02X}")
     return (b & 0x07) | CAT_MEY | inam
 
 def nasalize(b):     return to_inam(b, INAM_MEL)  # -> homorganic மெல்லினம்
@@ -115,6 +137,8 @@ def harden(b):       return to_inam(b, INAM_VAL)  # [Naṉṉūl 227]
 def assimilate(nasal, following):
     """Give `nasal` the place of `following`. maram+kal -> marangkal is
     0x54 -> 0x50 : one mask, one or."""
+    if not (is_consonantal(nasal) and is_consonantal(following)):
+        raise TLP1Error(f"not consonants: 0x{nasal:02X}, 0x{following:02X}")
     return (nasal & ~0x07) | (following & 0x07)
 
 # ---------------------------------------------------------------- transcode
@@ -144,7 +168,7 @@ def encode(text, strict=True):
             # independent form marks a morpheme junction that puNarcci has not
             # been applied across. Record it, or the two spellings collapse
             # (aaN + aaTci -> aaNaaTci) and the encoding stops being lossless.
-            if out and is_mey(out[-1]):
+            if out and is_consonantal(out[-1]):
                 out.append(PADA_BOUNDARY)
             out.append(_V[ch]); i += 1; continue
         if ch == "ஃ":
@@ -207,7 +231,9 @@ def name(b):
         inam = {INAM_VAL: "val", INAM_MEL: "mel", INAM_IDAI: "idai"}[b & INAM_MASK]
         return f"{_R_C[b]}({inam},{PLACE_NAMES[place(b)] if (b & INAM_MASK) != INAM_IDAI else place(b)})"
     if b == AYTAM: return "aytam"
-    if b in _R_GRAN: return f"{_R_GRAN[b]}(grantha)"
+    if b in _R_GRAN:
+        series = "stop" if (b & SERIES_MASK) == GRANTHA_STOP else "fric"
+        return f"{_R_GRAN[b]}(grantha {series},{PLACE_NAMES[place(b)]})"
     return {MORPH_BOUNDARY: "^", WORD_BOUNDARY: "␣", PADA_BOUNDARY: "‖"}.get(b, f"?{b:02X}")
 
 def dump(text):
