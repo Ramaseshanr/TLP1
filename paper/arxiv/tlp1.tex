@@ -57,10 +57,10 @@ an encoding that stores each Tamil phoneme in one byte. The byte's fields are th
 tradition: category, consonant class, vowel length, and place of articulation. The order of the place
 field is taken from the Piṟappiyal chapter of Tolkāppiyam, which names one place for each hard consonant
 and its nasal. Class tests become a mask and a compare, and sound changes between classes become one or
-two bit operations. A reference codec converts Unicode to TLP1 and back. On 1,837,644 tokens from noun
-stems, generated verb forms and treebank text it gives no mismatches, and it rejects malformed input
-that a morphological transducer's own round trip had accepted. The paper gives the specification,
-the codec and its evaluation.
+two bit operations. A reference codec converts Unicode to TLP1 and back. We tested it on 1,837,644
+tokens of noun stems, generated verb forms and treebank text, and every token it accepted came back
+unchanged. It also rejected 40,143 generated verb forms that are not well-formed Tamil, though the
+morphological transducer that produced them had passed them in its own round trip.
 \end{abstract}
 
 \section{Introduction}
