@@ -55,3 +55,6 @@ Code: Apache License 2.0 (`LICENSE`). Specification and paper: CC BY 4.0 (`LICEN
 ## Citing
 
 Cite TLP1 as archived on Zenodo, [doi:10.5281/zenodo.24912177](https://doi.org/10.5281/zenodo.24912177) (all versions). `CITATION.cff` has the details.
+
+The paper is a separate Zenodo preprint: Ramachandran, R. (2026). *TLP1: a phonemic byte encoding of
+Tamil whose bit fields follow the grammar.* [doi:10.5281/zenodo.24918658](https://doi.org/10.5281/zenodo.24918658) (all versions).

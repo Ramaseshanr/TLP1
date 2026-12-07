@@ -5,6 +5,13 @@ type: software
 version: "1.2.2-draft"
 date-released: "2026-12-07"
 doi: "10.5281/zenodo.24912177"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24912177"
+    description: "Specification, reference codec and tests (all versions)"
+  - type: doi
+    value: "10.5281/zenodo.24918658"
+    description: "The paper, a Zenodo preprint (all versions)"
 authors:
   - family-names: Ramachandran
     given-names: Ramaseshan
