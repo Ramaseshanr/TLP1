@@ -66,28 +66,28 @@ morphological transducer that produced them had passed them in its own round tri
 \section{Introduction}
 
 Programs that check Tamil verse, apply sandhi or split words need to ask simple questions of each
-sound: is it a vowel, is the vowel long, is this consonant hard or nasal, where is it made. Unicode
-Tamil does not answer these questions one code point at a time. The word \ta{மரம்} \tr{maram} is stored
+sound: is it a vowel, is the vowel long, is this consonant hard or nasal, where is it made. In Unicode
+Tamil these questions cannot be answered one code point at a time. The word \ta{மரம்} \tr{maram} is stored
 as four code points, \ta{ம ர ம ்}, for five sounds. The \tr{a} after each of the first two consonants
 is implied by the letter and never stored, and the last code point, the pulli, exists only to remove an
 implied vowel. Whether a consonant code point stands for one sound or two depends on what follows it.
 
-Sanskrit computing met the same problem and solved it with SLP1, a transliteration that gives each
-phoneme one ASCII character \cite{scharf2011}. TLP1 does the same for Tamil and adds one thing: the
-bits of each byte are the grammar's own classes. A hard consonant is any byte whose top four bits are
+Sanskrit has the same problem. SLP1, a transliteration used in Sanskrit computing, gives each phoneme
+one ASCII character \cite{scharf2011}. TLP1 does the same for Tamil, and in addition the bits of each
+byte are the grammar's own classes. A hard consonant is any byte whose top four bits are
 \texttt{0100}. A long vowel is any vowel byte with bit~3 set. A hard consonant and its nasal differ in
 one bit.
 
 This paper makes four contributions.
 \begin{enumerate}
 \item \textbf{A layout} (\S\ref{sec:layout}) in which the classes of the Tamil tradition are bit fields,
-  with the order of the place field quoted from Tolkāppiyam rather than chosen.
+  with the order of the place field taken from Tolkāppiyam.
 \item \textbf{Sound changes as bit operations} (\S\ref{sec:ops}): hardening, nasalisation and
   assimilation, each one or two instructions, uniform over every consonant at the six stop places.
-\item \textbf{A lossless reference codec} (\S\ref{sec:conv}) and one rule that is easy to miss: a compound seam
-  must be recorded, or two different spellings collapse.
-\item \textbf{An evaluation} (\S\ref{sec:eval}) on 1.8 million tokens with zero mismatches, and a
-  finding: round-trip consistency of a morphological transducer is not the same as well-formedness.
+\item \textbf{A lossless reference codec} (\S\ref{sec:conv}). It must record a compound seam; without it,
+  two different spellings get the same bytes.
+\item \textbf{An evaluation} (\S\ref{sec:eval}) on 1.8 million tokens with zero mismatches. It also shows
+  that forms which pass a morphological transducer's own round trip can still be malformed.
 \end{enumerate}
 TLP1 is a representation for analysis. It does not replace Unicode for storage or display.
 
@@ -192,7 +192,7 @@ medial \hx{61}--\hx{67} & -- & \ta{ய்} & \ta{ள்} & -- & \ta{வ்} & \t
 {\small \ta{ழ்} is \hx{66} and \ta{ர்} is \hx{67}. \hx{60} and \hx{63} are unassigned.}
 \end{table}
 
-\paragraph{The place field is quoted.} Piṟappiyal 7, 8, 9, 11, 15 and 12 name the pairs \ta{க ங},
+\paragraph{Where the place order comes from.} Piṟappiyal 7, 8, 9, 11, 15 and 12 name the pairs \ta{க ங},
 \ta{ச ஞ}, \ta{ட ண}, \ta{த ந}, \ta{ப ம} and \ta{ற ன}, each with one articulator (Table~\ref{tab:pir}).
 Verse 7 reads \ta{ககார ஙகாரம் முதல் நா அண்ணம்}, \tr{kakāra ṅakāram mutal nā aṇṇam}: ``k and ṅ: the root
 of the tongue against the palate''. In TLP1 each pair shares one place value, and the six pairs use the
@@ -255,8 +255,8 @@ is_long(b)    is_vowel(b) && (b & 0x08)  is_nasal(b)   (b & 0xF0) == 0x50
 place(b)      b & 0x07                   is_medial(b)  (b & 0xF0) == 0x60
 \end{Verbatim}
 
-None of the three consonant classes is a contiguous range of Unicode code points (0 of 3); each is one
-TLP1 mask (3 of 3).
+None of the three consonant classes is a contiguous range of Unicode code points; each is one
+TLP1 mask.
 
 Sound changes between classes keep the place and replace the class:
 
@@ -268,7 +268,7 @@ assimilate(n, f) (n & ~0x07) | (f & 0x07)
 
 \paragraph{Example.} \ta{மரம்} + \ta{கள்} gives \ta{மரங்கள்} `trees': the \ta{ம்} takes the place of
 the following \ta{க்}. In TLP1, \texttt{assimilate(0x54,0x40)} gives \hx{50}, which is \ta{ங்}. A finite-state
-analyser written over Unicode cannot say ``change this nasal's place'', so ThamizhiMorph's source
+analyser written over Unicode cannot state the rule ``change this nasal's place'', so ThamizhiMorph's source
 deletes the \ta{ம்} and stores the plural suffix spelled \ta{ங்கள்} for this case
 \cite{sarveswaran2021thamizhimorph}. The rule is line~27 of \texttt{tamil-noun.foma} (in
 \texttt{foma/ThamizhiMorph-Nouns.zip}, commit \texttt{adbacce}):
@@ -345,7 +345,7 @@ should therefore also pass an independent check like this one.
 
 \subsection{The place field}
 
-All six Piṟappiyal pairs share one place value in TLP1, and the six values are each used once (6 of 6).
+All six Piṟappiyal pairs share one place value in TLP1, and each of the six values is used once.
 
 \section{An error in the first layout}
 
@@ -360,14 +360,14 @@ which is not a sound. The error was found by deriving two forms that Naṉṉūl
 ``Verbs of the third person plural rational end in \tr{-ar}, \tr{-ār}, \tr{-pa}, \tr{-ūr}, \tr{-a} and
 \tr{-mār}; a \tr{-mār} form is completed by a following verb.''
 \end{quote}
-The 1.8 million corpus tokens had not exercised the case. Hardening under Naṉṉūl 227 hit the same problem
-independently. The second layout moved \ta{ல்} and \ta{ள்} to the places of the sounds they alternate
+The 1.8 million corpus tokens had not exercised the case. Hardening under Naṉṉūl 227 failed in the
+same way. The second layout moved \ta{ல்} and \ta{ள்} to the places of the sounds they alternate
 with, and both operations became uniform. One rule from the grammar found an error that 1.8 million
 tokens had not.
 
 \section{Uses}
 
-TLP1 underlies two systems. The noun grammar and its circuit are public \cite{tgs2026}; the verse
+Two systems use TLP1. The noun grammar and its circuit are public \cite{tgs2026}; the verse
 automaton was presented at ISBIS~2026 \cite{isbis2026} and is not yet published.
 \begin{itemize}
 \item \textbf{Verse.} A finite automaton for the veṇpā metre reads TLP1: a short vowel is a vowel byte
@@ -386,8 +386,8 @@ both compression and downstream scores.
 \begin{itemize}
 \item \textbf{Grantha} letters have places but sit outside the native class fields, so no vallinam,
   mellinam or iṭaiyinam rule matches them. Voicing, which separates \ta{ஜ} from \ta{ச}, is not encoded.
-\item \textbf{\ta{ஐ} and \ta{ஔ}} are single long vowels; rules that need their second part would need
-  another choice.
+\item \textbf{\ta{ஐ} and \ta{ஔ}} are single long vowels; a rule that needs their second part (the
+  \tr{i} or \tr{u}) cannot read it from the byte.
 \item \textbf{The shortened \ta{ஐ}} of prosody has no byte. One verse engine uses the unassigned
   \hx{05} for it, which the specification should either adopt or forbid.
 \item \textbf{Phonemic, not phonetic.} Voicing and other predictable variation are not encoded.
