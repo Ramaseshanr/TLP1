@@ -114,8 +114,8 @@ the grantha values of version 1.0, are retired. க்ஷ is encoded as க் f
 ### 4.4 Grantha places
 
 The grantha consonants have the same place field as the native ones, so `place(b)` means the same thing
-for every consonant byte. Their places are not chosen; they are the ones the Sanskrit phonetic
-tradition gives, as quoted in the Siddhāntakaumudī:
+for every consonant byte. Their places are the ones the Sanskrit phonetic tradition gives, as
+the Siddhāntakaumudī states them:
 
 | Statement | Says | Letters | ppp |
 |---|---|---|---|
@@ -130,7 +130,7 @@ is the mask `(b & 0xF0) == 0xA0`. Within series 10 the bytes run in place order,
 
 ## 5. The place field is quoted
 
-The order of the place field is not an analysis made for TLP1. Tolkāppiyam, Eḻuttatikāram,
+TLP1 takes the order of the place field from the tradition. Tolkāppiyam, Eḻuttatikāram,
 Piṟappiyal, names one pair of consonants per nūṟpā and the articulator the pair shares:
 
 | Nūṟpā | Text (Project Madurai) | Pair | Articulator named | ppp |
@@ -216,13 +216,13 @@ assimilate(n,f)  (n & ~0x07) | (f & 0x07) give n the place of f
 `harden`, `nasalize` and `assimilate` are defined on consonantal bytes only, native or grantha, and an
 implementation MUST reject any other byte. It MUST also reject a result that is not an assigned byte:
 there is no hard consonant or nasal at places 6 and 7, so `harden(ழ்)`, `nasalize(ர்)` and
-`assimilate(ம், ழ்)` are errors. (In 1.1 `harden(ழ்)` gave க், which means nothing.) (Version 1.0 did not say this; its reference codec turned ஜ
-into க் under `harden`.) On a grantha byte they give the native consonant at the same place:
+`assimilate(ம், ழ்)` are errors. (Earlier versions did not say this: the 1.0 codec turned ஜ into க்
+under `harden`, and the 1.1 codec turned ழ் into க்.) On a grantha byte they give the native consonant at the same place:
 `harden(ஜ) = ச்`, `harden(ஷ) = ட்`, `harden(ஸ) = த்`, `harden(ஹ) = க்`.
 
 Example: ம் + க in மரம் + கள். `assimilate(0x54, 0x40) = 0x50` = ங், giving மரங்கள்.
 
-**These operations compute; they do not license.** Loan adaptation shows it: ஷ becoming ட, as in
+**The operations do not decide which changes are allowed.** Loan adaptation shows this: ஷ becoming ட, as in
 விஷம் and விடம், is the homorganic change; ஸ usually becomes ச, as in ஸபை and சபை, which is not. The mask computes six results for assimilation,
 one per place. The grammar licenses fewer. In noun forms only ம் assimilates: கண் + கள் is கண்கள், not
 *கங்கள். A rule system built on TLP1 MUST say which applications are licensed and where the licence

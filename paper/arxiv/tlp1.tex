@@ -59,8 +59,8 @@ field is taken from the Piṟappiyal chapter of Tolkāppiyam, which names one pl
 and its nasal. Class tests become a mask and a compare, and sound changes between classes become one or
 two bit operations. A reference codec converts Unicode to TLP1 and back. On 1,837,644 tokens from noun
 stems, generated verb forms and treebank text it gives no mismatches, and it rejects malformed input
-that a morphological transducer's own round trip had accepted. The focus is practical: the
-specification, the codec, and its evaluation.
+that a morphological transducer's own round trip had accepted. The paper gives the specification,
+the codec and its evaluation.
 \end{abstract}
 
 \section{Introduction}
@@ -84,7 +84,7 @@ This paper makes four contributions.
   with the order of the place field quoted from Tolkāppiyam rather than chosen.
 \item \textbf{Sound changes as bit operations} (\S\ref{sec:ops}): hardening, nasalisation and
   assimilation, each one or two instructions, uniform over every consonant at the six stop places.
-\item \textbf{A lossless reference codec} (\S\ref{sec:conv}) with one non-obvious rule: a compound seam
+\item \textbf{A lossless reference codec} (\S\ref{sec:conv}) and one rule that is easy to miss: a compound seam
   must be recorded, or two different spellings collapse.
 \item \textbf{An evaluation} (\S\ref{sec:eval}) on 1.8 million tokens with zero mismatches, and a
   finding: round-trip consistency of a morphological transducer is not the same as well-formedness.
@@ -146,12 +146,12 @@ pairs, a hard consonant with its nasal, and gives the articulator the two share.
   for Tamil that we found. Its labels are names, not bit fields, so a class test is a table lookup.
 \end{itemize}
 
-Work on tokenizers for Indian languages bears on why a phonemic layer matters. BHARATI finds the
+Recent work on tokenizers for Indian languages is relevant. BHARATI finds the
 Dravidian languages the hardest of seven to compress with SentencePiece \cite{kumaresan2026bharati}.
 MorphTok segments before BPE \cite{brahma2025morphtok}. For Sanskrit verse, Pingala reports that writing
 the text in SLP1 rather than Devanagari raised metrical alignment by 46\%
-\cite{jagadeeshan2026pingala}, which is evidence in a neighbouring language that a phonemic encoding
-helps a model with metre.
+\cite{jagadeeshan2026pingala}. This suggests that a phonemic encoding can help a model with metre,
+though it was shown for Sanskrit, not Tamil.
 
 We searched the Tamil Internet (INFITT) proceedings and the Tamil speech literature for an earlier
 phonemic byte encoding. We found the phone sets above, used for speech, and none whose code values carry
@@ -277,7 +277,7 @@ define R12 \ta{ம்}-> 0 ||  _ "^" [\ta{ங்க}]; #For \ta{மரங்க�
 \end{Verbatim}
 It deletes \ta{ம்} before a suffix that already begins with \ta{ங்க}.
 
-\paragraph{Computing is not licensing.} The mask computes an assimilated nasal for all six places. The
+\paragraph{What the operations do not decide.} The mask computes an assimilated nasal for all six places. The
 grammar licenses fewer: in noun forms only \ta{ம்} assimilates, and \ta{கண்} + \ta{கள்} is \ta{கண்கள்},
 not *\ta{கங்கள்}. So TLP1 shortens how a rule is written, but it does not decide whether the rule
 applies. Which changes the grammar allows, and in which words, must still be stated, with the verse that
@@ -327,7 +327,7 @@ Every token that encodes comes back identical to its NFC form (Table~\ref{tab:rt
 
 \subsection{What was rejected}
 
-The rejections are informative. In the noun stems they are encoding damage from an older conversion
+The rejections have three sources. In the noun stems they are encoding damage from an older conversion
 (digits and brackets inside words). In the treebank they are punctuation and digits, as expected for
 running text. In the generated verb forms they are orphan vowel signs and orphan pulli, such as a
 doubled \ta{ு} or a pulli with no letter under it.
@@ -336,8 +336,8 @@ doubled \ta{ு} or a pulli with no letter under it.
 
 The generated verb forms had passed the transducer's own round trip: analyse a surface, generate from
 the analysis, and get the same surface back. Of the 1,339,024 surfaces that passed that check, 40,143
-(3.00\%) are not well-formed Tamil, and TLP1 rejects them. This is not a fault of TLP1; it is a limit of
-the transducer's own check. The transducer generates and analyses with the same rules, so a malformed
+(3.00\%) are not well-formed Tamil, and TLP1 rejects them. The transducer's own check cannot catch
+these errors. The transducer generates and analyses with the same rules, so a malformed
 form that it generates is analysed back to the same form, and its round trip reports success. Only a
 check from outside the transducer can see the error. TLP1 is such a check, because it has no byte for
 a vowel sign without a consonant. A gold set built from forms that passed a transducer's round trip
@@ -347,7 +347,7 @@ should therefore also pass an independent check like this one.
 
 All six Piṟappiyal pairs share one place value in TLP1, and the six values are each used once (6 of 6).
 
-\section{A lesson from the first layout}
+\section{An error in the first layout}
 
 The first layout numbered the medials in the tradition's list order. Nasalisation as
 \texttt{b | 0x10} then worked for hard consonants and failed for \ta{ல்}, giving the byte \hx{72},
@@ -362,8 +362,8 @@ which is not a sound. The error was found by deriving two forms that Naṉṉūl
 \end{quote}
 The 1.8 million corpus tokens had not exercised the case. Hardening under Naṉṉūl 227 hit the same problem
 independently. The second layout moved \ta{ல்} and \ta{ள்} to the places of the sounds they alternate
-with, and both operations became uniform. A rule from the grammar was a better test of the encoding
-than a large corpus.
+with, and both operations became uniform. One rule from the grammar found an error that 1.8 million
+tokens had not.
 
 \section{Uses}
 
@@ -378,8 +378,7 @@ automaton was presented at ISBIS~2026 \cite{isbis2026} and is not yet published.
 \end{itemize}
 
 A proposed use is tokenization for language models: units that respect phoneme and class boundaries,
-in place of subwords cut by frequency over Unicode. That has not been tested, and we leave it to
-future work: a fair test would train the same model on the same text under both tokenizers and compare
+in place of subwords cut by frequency over Unicode. That has not been tested. A fair test would train the same model on the same text under both tokenizers and compare
 both compression and downstream scores.
 
 \section{Limitations and open questions}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1-draft (2026-12-07)
+- The built paper, `paper/arxiv/tlp1.pdf`, is now in the repository and the archive.
+- Plainer wording in a few places in the paper and the specification. No change to the encoding or
+  the code.
+- README: the example bytes are now the 1.2 values (ர் is 67, not 63).
+
 ## 1.2.0-draft (2026-12-07)
 - ழ் moves from 60 to 66 and ர் from 63 to 67, places outside the stop scale. Piṟappiyal 13 names the
   two together (tongue tip raised, stroking the palate); 1.1 had put them in the empty velar and dental

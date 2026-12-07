@@ -8,8 +8,8 @@ articulation. A class test is a mask and a compare; a sound change between class
 operations.
 
 ```
-மரம்     54 00 63 00 54          m a r a m
-மரங்கள்   54 00 63 00 50 40 00 62   ம் + க -> ங் is (0x54 & ~7) | (0x40 & 7) = 0x50
+மரம்     54 00 67 00 54          m a r a m
+மரங்கள்   54 00 67 00 50 40 00 62   ம் + க -> ங் is (0x54 & ~7) | (0x40 & 7) = 0x50
 ```
 
 ## Contents
@@ -22,7 +22,7 @@ operations.
 | `tests/test_paper.py` | Checks the byte values, masks and operations printed in the paper against the codec |
 | `tools/validate_corpus.py` | Round-trip any token list or CoNLL-U file |
 | `tools/fetch_corpora.sh`, `tools/reproduce_table2.py` | Fetch the three corpora at pinned commits and reproduce the round-trip table |
-| `paper/arxiv/` | The paper in LaTeX for arXiv (`make`, `make arxiv`) |
+| `paper/arxiv/` | The paper: LaTeX source for arXiv (`make`, `make arxiv`) and the built PDF, `tlp1.pdf` |
 
 ## Use
 
@@ -46,7 +46,7 @@ python3 tests/test_tlp1.py
 
 TLP1 was developed in [tamil-grammar-silicon](https://github.com/Ramaseshanr/tamil-grammar-silicon)
 (`spec/TLP1.md`, `tools/tlp1.py`). The codec here started as that file at the commit in
-`spec/SOURCE_COMMIT` (version 1.0); version 1.1 changes the grantha bytes and is no longer identical. The corpus figures in the specification were measured there.
+`spec/SOURCE_COMMIT` (version 1.0). Version 1.1 changed the grantha bytes and 1.2 the bytes of ழ் and ர், so it is no longer identical. The corpus figures in the specification were measured there.
 
 ## Licence
 
