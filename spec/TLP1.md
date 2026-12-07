@@ -29,12 +29,12 @@ Tamil script is an abugida. In Unicode:
   ம ர ம ், for five sounds, *m a r a m*.
 - The pulli ் (U+0BCD) removes the implied vowel. A vowel sign (U+0BBE–U+0BCC) replaces it.
 - So whether a code point stands for one sound or two depends on the code point after it, and no code
-  point alone answers "is this a vowel?".
+  point alone shows whether a vowel is present.
 - The grammar's consonant classes are not ranges of code points. The six hard consonants are
   U+0B95, U+0B9A, U+0B9F, U+0BA4, U+0BAA and U+0BB1, interleaved with the nasals; ற sits among the
   medials.
 
-TLP1 makes each sound one byte and each class a bit field.
+TLP1 stores each sound in one byte, and each class is a bit field.
 
 ## 3. Inventory
 
@@ -128,7 +128,7 @@ The stop ஜ is in series 01 and the four fricatives (*ūṣman*) in series 10, 
 is the mask `(b & 0xF0) == 0xA0`. Within series 10 the bytes run in place order, A0 to A3. Place 0 for
 ஹ is the throat, which the tradition groups with the velar row; it is not a velar articulation.
 
-## 5. The place field is quoted
+## 5. Where the place order comes from
 
 TLP1 takes the order of the place field from the tradition. Tolkāppiyam, Eḻuttatikāram,
 Piṟappiyal, names one pair of consonants per nūṟpā and the articulator the pair shares:
@@ -254,8 +254,8 @@ orphan pulli in generated verbs, punctuation and digits in the treebank.
    native class fields: no vallinam, mellinam or iṭaiyinam test matches them, which is right for
    classical Tamil. Whether modern text should treat ஜ as a palatal stop for some rules is open.
    Voicing, which distinguishes ஜ from ச, is not encoded (§1).
-2. **ஐ and ஔ** are single long vowels, following Tolkāppiyam. Sandhi rules that need their second part
-   would need another choice.
+2. **ஐ and ஔ** are single long vowels, following Tolkāppiyam. A sandhi rule that needs their second part
+   (the *i* or *u*) cannot read it from the byte.
 3. **The shortened ஐ** (aikāra kuṟukkam), which prosody counts as short, has no byte. One downstream
    prosody engine uses the unassigned 05 for it. A future version should either assign 05 to it or
    keep such readings out of the encoding.

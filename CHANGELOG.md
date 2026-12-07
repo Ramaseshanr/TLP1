@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2-draft (2026-12-07)
+- Paper: plainer wording in the abstract, introduction and body; "Draft" removed from the date line;
+  a short statement on the use of AI tools, as arXiv asks. Rebuilt PDF.
+- Specification: plainer wording in §2, §5 and §10. No change to the encoding or the code.
+
 ## 1.2.1-draft (2026-12-07)
 - The built paper, `paper/arxiv/tlp1.pdf`, is now in the repository and the archive.
 - Plainer wording in a few places in the paper and the specification. No change to the encoding or
