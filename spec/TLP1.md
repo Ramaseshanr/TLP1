@@ -18,8 +18,10 @@ compare, and a sound change between classes is one or two bit operations.
 Up to version 1.2 TLP1 encoded letters only. Version 1.3 also encodes the other characters found in
 Sangam texts as edited and in modern Tamil: whitespace and line breaks, punctuation, Arabic and Tamil
 numerals, the Tamil calendar and accounting signs, and the fractions and signs of the Tamil Supplement
-block. These are not sounds. All of them have bits 7–6 = `11`, so a test on those two bits separates
+block. Any other character, such as a Latin letter, is carried whole by a foreign escape (§4.6).
+None of these are sounds. All of them have bits 7–6 = `11`, so a test on those two bits separates
 every sound from every other character, and no sound byte changes from 1.2 (§4.5, §11).
+Damaged Tamil, such as a vowel sign with no consonant, is still rejected.
 
 TLP1 is an internal representation for programs that analyse, check or generate Tamil. It is not a
 replacement for Unicode in storage or display. Text enters TLP1 from Unicode and leaves it as Unicode.
@@ -52,21 +54,23 @@ TLP1 stores each sound in one byte, and each class is a bit field.
 | Āytam | 1 | ஃ |
 | Grantha (loan consonants) | 5 | ஜ ஷ ஸ ஹ ஶ |
 
-க்ஷ and ஸ்ரீ are sequences, not letters: க்ஷ is க் + ஷ (`40 A2`), ஸ்ரீ is ஸ் + ர + ீ (`A3 67 09`), and
-ஶ்ரீ is `A1 67 09`. Each is kept as written.
+க்ஷ and ஸ்ரீ are sequences, not letters: க்ஷ is க் + ஷ (`40 A2`), and ஸ்ரீ is ஸ் + ர + ீ (`A3 67 09`).
+The spelling ஶ்ரீ is folded to ஸ்ரீ before encoding (§6.1). க்ஷ stays two consonants: it is two sounds,
+and prosody counts them as two (the க் closes the syllable before it, as in பக்ஷம்).
 
 Non-sound characters (version 1.3, §4.5):
 
 | Group | Count | Bytes |
 |---|---|---|
 | Boundaries and structure | 3 | `C0` morpheme boundary, `C1` space, `C2` compound seam (all from 1.2) |
-| Whitespace and joiners | 6 | `C4`–`C9`: line feed, carriage return, tab, no-break space, ZWNJ, ZWJ |
+| Whitespace and joiner | 5 | `C3` ZWNJ; `C4`–`C7`: line feed, carriage return, tab, no-break space |
 | Common punctuation | 16 | `D0`–`DF` |
 | Numerals | 23 | `E0`–`E9` Arabic digits, `F0`–`F9` Tamil digits, `FA`–`FC` ௰ ௱ ௲ |
 | Tamil Supplement (fractions, signs, end of text) | 51 | escape `CC` |
 | Tamil signs: ௐ and ௳–௺ | 9 | escape `CD` |
-| Other punctuation and symbols | 51 | escape `CE` |
-| Other whitespace and format characters | 23 | escape `CF` |
+| Other punctuation and symbols | 52 | escape `CE` |
+| Other whitespace and format characters | 24 | escape `CF` |
+| Any other character (Latin, other scripts, symbols) | — | foreign escape `CA` or `CB` |
 
 The classical inventory, 12 + 18 + 1 = 31 sounds, would fit in five bits. TLP1 uses eight so that the
 grammar's classes are fields.
@@ -129,7 +133,7 @@ apart. No hard consonant or nasal exists at places 6 and 7 (§8). Version 1.1 pu
 | 80 | ஆய்தம் ஃ |
 | 91 | ஜ *j*, grantha stop, palatal |
 | A0 A1 A2 A3 | ஹ *h*, ஶ *ś*, ஷ *ṣ*, ஸ *s*: grantha fricatives, at places 0–3 |
-| C0 | morpheme boundary |
+| C0 | morpheme boundary (no character; §6.4) |
 | C1 | word boundary: the space U+0020 |
 | C2 | compound seam (§6.3) |
 
@@ -159,7 +163,8 @@ Category `11` holds every character that is not a sound. Bits 5–4 give the gro
 
 ```
 bit          7 6 | 5 4 | 3 2 1 0
-structure    1 1 | 0 0 | x x x x     C0-CB single bytes; CC-CF escape leads (§4.6)
+structure    1 1 | 0 0 | 0 x x x     C0-C7 single bytes
+escape lead  1 1 | 0 0 | 1 x x x     C8-CF (§4.6)
 punctuation  1 1 | 0 1 | x x x x     D0-DF
 numeral      1 1 | 1 s | v v v v     s = script (0 Arabic, 1 Tamil), vvvv = value
 ```
@@ -168,18 +173,17 @@ numeral      1 1 | 1 s | v v v v     s = script (0 Arabic, 1 Tamil), vvvv = valu
 
 | Byte | Character | Note |
 |---|---|---|
-| C0 | morpheme boundary, read and written as `^` | 1.2 |
+| C0 | morpheme boundary | 1.2; no character (§6.4) |
 | C1 | space U+0020 | 1.2; the word boundary |
 | C2 | compound seam (§6.3) | 1.2; no character |
-| C3 | — | unassigned |
+| C3 | zero width non-joiner U+200C | |
 | C4 | line feed U+000A | line break |
 | C5 | carriage return U+000D | line break |
 | C6 | tab U+0009 | |
 | C7 | no-break space U+00A0 | |
-| C8 | zero width non-joiner U+200C | |
-| C9 | zero width joiner U+200D | |
-| CA, CB | — | unassigned |
-| CC–CF | escape leads | §4.6 |
+| C8, C9 | — | escape leads, reserved |
+| CA, CB | foreign escape | §4.6 |
+| CC–CF | page escapes | §4.6 |
 
 The whitespace bytes are `C1` and `C4`–`C7`: `b == 0xC1 or (b & 0xFC) == 0xC4`. A line break is
 `(b & 0xFE) == 0xC4`. A blank line between stanzas is two line breaks; TLP1 has no separate stanza byte.
@@ -216,20 +220,45 @@ script.
 An Arabic digit and the Tamil digit of the same value differ in bit 4 only: `b | 0x10` gives the Tamil
 digit, `b & ~0x10` the Arabic one. TLP1 records which script was written; it does not convert. Tamil
 numerals are not positional in older texts (௨௱௫௰ is 250, two-hundred-five-ten); TLP1 encodes the signs
-in the order written and does not compute values (§10).
+in the order written and does not compute values (§10, item 12).
 
 ### 4.6 Escapes
 
-Rarer characters take two bytes: an escape lead `CC`–`CF`, then a trail byte `C0`–`FF`. The low six
-bits of the trail index the lead's page, so each page has 64 places. Both bytes are in category `11`, so
-neither is ever taken for a sound. A sound is always one byte.
+A rarer character is an escape: a lead byte `C8`–`CF` (`(b & 0xF8) == 0xC8`), then one or more trail
+bytes `C0`–`FF`, each carrying six bits in its low bits. Every byte of an escape is in category `11`, so
+no part of one is ever taken for a sound. A sound is always one byte.
 
-A program that looks for structure or punctuation bytes MUST step over escapes: after a byte with
-`(b & 0xFC) == 0xCC` the next byte is a trail, not a character. The trail `C1`, for example, is not a
-space. The reference codec gives `units(bytes)`, which yields one byte or one escape pair at a time.
+| Lead | Length | Carries |
+|---|---|---|
+| C8, C9 | — | reserved; MUST be rejected |
+| CA | 3 bytes | a foreign character U+0000–U+0FFF: two trails, the code point's bits 11–6 and 5–0 |
+| CB | 5 bytes | a foreign character U+1000–U+10FFFF: four trails, bits 23–18, 17–12, 11–6, 5–0 |
+| CC–CF | 2 bytes | one character of a page of 64, by the trail's low six bits |
 
-A lead followed by a trail not listed below, or by no byte, MUST be rejected. A character with a single
-byte MUST NOT be written as an escape: the Tamil digits and ௰ ௱ ௲ have no place in page `CD`.
+A program that looks for structure or punctuation bytes MUST step over escapes, because a trail can
+have the same value as a single-byte character. In ஸ்ரீ followed by an emoji, the emoji is `CB C0 DF
+D8 C0`, and its trail `D8` is not an opening bracket. The reference codec gives `units(bytes)`, which
+yields one single byte or one whole escape at a time.
+
+**The foreign escape, `CA` and `CB`.** Any character with no byte or page entry of its own is written by
+its code point: `a` U+0061 is `CA C1 E1`, é U+00E9 is `CA C3 E9`, 😀 U+1F600 is `CB C0 DF D8 C0`.
+This makes the encoder complete: every Unicode text is accepted except damaged Tamil. Three limits keep
+the encoding unique and keep damage visible:
+
+- A character with its own byte or page entry MUST NOT be sent as a foreign character (a full stop is
+  `D0`, never `CA C0 EE`). A code point below U+1000 MUST use `CA`, not `CB`.
+- No code point of the Tamil block U+0B80–U+0BFF or the Tamil Supplement U+11FC0–U+11FFF may be sent as
+  a foreign character. So a vowel sign with no consonant, U+0B82, U+0BD7 on its own and the unassigned
+  U+0BA1 and U+0BA2 are still rejected. Surrogates and values above U+10FFFF are rejected.
+- A foreign character carries no sound information; TLP1 does not read Latin or other scripts.
+
+Damage made of foreign characters is no longer caught: a stray Latin letter inside a Tamil word, such
+as the `p` in செந்தமிழௌpனி, now encodes. `has_foreign(bytes)` in the reference codec finds such text;
+a caller who wants pure Tamil can reject anything for which it is true.
+
+**Page escapes, `CC`–`CF`.** A lead followed by a trail not listed below, or by no byte, MUST be
+rejected. A character with a single byte MUST NOT be written as an escape: the Tamil digits and ௰ ௱ ௲
+have no place in page `CD`.
 
 - **`CC`, Tamil Supplement.** Trail = `0xC0 + (code point − 0x11FC0)`. The block U+11FC0–U+11FFF is 64
   code points, the size of a page. Unicode 16 assigns 51: the 21 fractions U+11FC0–U+11FD4 (trails
@@ -367,6 +396,7 @@ byte MUST NOT be written as an escape: the Tamil digits and ௰ ௱ ௲ have no 
 | CE F0 | U+20B9 | ₹ | indian rupee sign |
 | CE F1 | U+0964 | । | devanagari danda |
 | CE F2 | U+0965 | ॥ | devanagari double danda |
+| CE F3 | U+005E | \^ | circumflex accent |
 
 ##### CF: whitespace and format characters
 
@@ -395,11 +425,12 @@ byte MUST NOT be written as an escape: the Tamil digits and ௰ ௱ ௲ have no 
 | CF D4 | U+2029 |  | paragraph separator |
 | CF D5 | U+200E |  | left-to-right mark |
 | CF D6 | U+200F |  | right-to-left mark |
+| CF D7 | U+200D |  | zero width joiner |
 
 ### 4.7 Byte map
 
-`#` assigned, `E` escape lead, `·` unassigned. 84 single bytes and 4 escape leads are assigned; 168
-bytes are free.
+`#` assigned, `E` escape lead, `r` reserved escape lead, `·` unassigned. 83 single bytes
+and 6 escape leads are assigned, 2 escape leads are reserved, and 165 bytes are free.
 
 | | 0 1 2 3 4 5 6 7 8 9 A B C D E F |
 |---|---|
@@ -415,11 +446,10 @@ bytes are free.
 | `9_` | `· # · · · · · · · · · · · · · ·` |
 | `A_` | `# # # # · · · · · · · · · · · ·` |
 | `B_` | `· · · · · · · · · · · · · · · ·` |
-| `C_` | `# # # · # # # # # # · · E E E E` |
+| `C_` | `# # # # # # # # r r E E E E E E` |
 | `D_` | `# # # # # # # # # # # # # # # #` |
 | `E_` | `# # # # # # # # # # · · · · · ·` |
 | `F_` | `# # # # # # # # # # # # # · · ·` |
-
 
 Free ranges, and what they are kept for:
 
@@ -429,7 +459,7 @@ Free ranges, and what they are kept for:
 | 10–3F | nothing yet; inside the vowel category, so only for vowel-like sounds |
 | 46–4F, 56–5F, 60, 63, 68–7F | consonants; 48–4F, 58–5F and 68–6F have bit 3 set, the candidate doubling flag (§10, item 4) |
 | 81–8F, 90 92–9F, A4–BF | extra sounds (āytam variants, further grantha) |
-| C3 CA CB | structure |
+| C8 C9 (reserved leads, not counted as free) | further escapes |
 | EA–EF, FD–FF | numerals |
 
 ## 5. Where the place order comes from
@@ -456,6 +486,17 @@ the six values once each. `tests/test_tlp1.py` checks this.
 
 The input MUST be converted to Unicode NFC first. So ொ entered as ெ + ா is read as one sign.
 
+Then two folds MUST be applied. They change the text on purpose, so the round trip gives back the
+folded text, not the input:
+
+1. **ஶ்ரீ becomes ஸ்ரீ.** The sequence ஶ ் ர ீ (U+0BB6 U+0BCD U+0BB0 U+0BC0) is replaced by ஸ ் ர ீ
+   (U+0BB8 …). Both spellings are in use for the same word; ஸ்ரீ is the common one. ஶ elsewhere is kept.
+2. **A middle dot between letters becomes ஃ.** Some older digital texts typed `·` U+00B7 for the āytam
+   (ப·றுளி for பஃறுளி). A middle dot directly after a Tamil letter or vowel sign and directly before a
+   Tamil consonant letter is replaced by ஃ U+0B83. Any other middle dot is kept and encoded as `CE E5`.
+
+In the 17 Project Madurai files of §9, 109 of the 110 middle dots are folded; the other follows a pulli.
+
 ### 6.2 Characters
 
 Read left to right.
@@ -466,19 +507,17 @@ Read left to right.
    - otherwise emit 00 (the implied *a*).
 2. An independent vowel letter emits its vowel byte (see §6.3 first).
 3. ஃ emits 80.
-4. `^` emits C0 (§6.4).
-5. A character listed in §4.5 emits its byte; a character listed in §4.6 emits its lead and trail.
-6. Anything else MUST be rejected. In particular: a vowel sign or a pulli with no consonant before it,
-   Latin and other scripts, U+0B82 TAMIL SIGN ANUSVARA, U+0BD7 TAMIL AU LENGTH MARK outside ௌ,
-   unassigned code points (U+0BA1, U+0BA2 and the like are the residue of faulty conversion from older
-   Tamil font encodings), and control characters other than tab, line feed, carriage return and those
-   in page `CF`.
+4. A character listed in §4.5 emits its byte; a character in a page of §4.6 emits its lead and trail.
+5. Any other character outside the Tamil blocks emits the foreign escape of §4.6.
+6. The rest MUST be rejected: a vowel sign or a pulli with no consonant before it, U+0B82 TAMIL SIGN
+   ANUSVARA, U+0BD7 TAMIL AU LENGTH MARK outside ௌ, and the unassigned code points of the Tamil blocks
+   (U+0BA1, U+0BA2 and the like are the residue of faulty conversion from older Tamil font encodings).
 
 Up to 1.2 rule 4 read "a whitespace character emits C1", so a tab or a line break became a space. From
 1.3 C1 is U+0020 only, and each other whitespace character has its own byte.
 
-TLP1 has no pass-through category. A caller whose text contains other scripts MUST split them off
-before encoding. A pass-through would let damaged text in without notice.
+Up to 1.2, and in the first 1.3 draft, TLP1 had no pass-through and rejected Latin. The foreign escape
+is a pass-through for characters outside Tamil only; Tamil code points never pass through it.
 
 ### 6.3 The compound seam
 
@@ -489,8 +528,14 @@ and the encoding is not lossless.
 
 ### 6.4 Morpheme boundaries
 
-C0 is not produced from ordinary text. Analysers MAY insert it. The reference codec reads and writes it
-as `^`, the morpheme boundary of the foma sources it was first used with.
+C0 is not produced from ordinary text, and no character stands for it. Analysers MAY insert it. A
+decoder writes nothing for it, unless the caller names a marker: the reference codec takes
+`morph_marker`, so `encode(t, morph_marker="^")` reads `^` as C0 and `decode(b, morph_marker="^")`
+writes it back, as the foma sources TLP1 was first used with expect. Without a marker `^` is an
+ordinary character, `CE F3`.
+
+Up to 1.2, and in the first 1.3 draft, `^` was always C0, so a text could not contain a literal `^`.
+C0 keeps its value; only the character changed.
 
 ## 7. Conversion to Unicode
 
@@ -498,14 +543,16 @@ as `^`, the morpheme boundary of the foma sources it was first used with.
    bare letter if the vowel is 00.
 2. A consonant byte not followed by a vowel byte becomes the letter with a pulli.
 3. A vowel byte not preceded by a consonant byte becomes the independent vowel letter.
-4. 80 becomes ஃ; C0 becomes `^`; C2 is dropped (it only forces rule 3 for the next vowel).
-5. Every other single byte of §4.5 becomes its character. An escape lead and its trail become the
-   character of §4.6. Any byte or pair not listed MUST be rejected.
+4. 80 becomes ஃ; C0 becomes the caller's marker or nothing (§6.4); C2 is dropped (it only forces rule 3
+   for the next vowel).
+5. Every other single byte of §4.5 becomes its character. An escape becomes the character of §4.6.
+   Any byte, escape or foreign code point not allowed there MUST be rejected.
 
 A non-sound byte ends a pending consonant, so க் followed by a full stop is `40 D0` and decodes to
 க்., and க followed by a full stop is `40 00 D0`.
 
-For every input accepted by §6, decoding the bytes gives back the NFC form of the input.
+For every input accepted by §6, decoding the bytes gives back the input after §6.1: NFC and the two
+folds.
 
 ## 8. Operations
 
@@ -542,7 +589,7 @@ Non-sound tests (version 1.3), on a byte that is not an escape trail:
 is_sound(b)        (b & 0xC0) != 0xC0
 is_whitespace(b)   b == 0xC1 or (b & 0xFC) == 0xC4
 is_line_break(b)   (b & 0xFE) == 0xC4
-is_escape(b)       (b & 0xFC) == 0xCC       the next byte is a trail
+is_escape(b)       (b & 0xF8) == 0xC8       an escape starts here (§4.6)
 is_punct(b)        (b & 0xF0) == 0xD0
 is_sentence_end(b) (b & 0xFC) == 0xD0       . ? ! …
 is_clause_mark(b)  (b & 0xFC) == 0xD4       , ; : -
@@ -587,33 +634,33 @@ With the codec of version 1.3 the same command gives:
 
 | Corpus | Tokens | Round trip OK | Mismatches | Rejected |
 |---|---:|---:|---:|---:|
-| Noun stems | 44,197 | 44,160 | 0 | 37 |
+| Noun stems | 44,197 | 44,195 | 0 | 2 |
 | Generated verb forms | 1,780,404 | 1,689,283 | 0 | 91,121 |
-| UD treebank tokens | 13,043 | 13,029 | 0 | 14 |
-| **Total** | **1,837,644** | **1,746,472** | **0** | **91,172** |
+| UD treebank tokens | 13,043 | 13,043 | 0 | 0 |
+| **Total** | **1,837,644** | **1,746,521** | **0** | **91,123** |
 
-The tokens that 1.2 rejected and 1.3 accepts are the ones with digits and punctuation. What is still
-rejected is conversion damage: in the stems, 34 with stray Latin letters (such as செந்தமிழௌpனி), one
-with þ and two with an orphan sign; in the treebank, 14 tokens with Latin letters (such as Kஉறித்தும்).
+The tokens that 1.2 rejected and 1.3 accepts are those with digits, punctuation or Latin letters. The
+Latin letters in the stems and in 14 treebank tokens are conversion damage (செந்தமிழௌpனி,
+Kஉறித்தும்); they now pass as foreign characters (§4.6). What is still rejected is vowel signs and
+pulli with no consonant: 2 stems (குமி்ழ், #ேமம்) and the 91,121 generated verb forms, as in 1.2.
 
 Running text, with its whitespace and line breaks, is checked with `tools/validate_text.py`, which
-removes and counts each character the encoder rejects and requires the rest to round-trip. On
-2026-12-13 it was run on 17 files from Project Madurai (`pmuni<n>.html`, tags stripped): Sangam
-works (Puṟanāṉūṟu 0057, Kuṟuntokai 0110, Naṟṟiṇai 0296, Patiṟṟuppattu 0038, Paripāṭal 0087,
-Kalittokai 0221, Tirumurukāṟṟuppaṭai 0067), Cilappatikāram 0046, Tolkāppiyam 0100, editions with
-commentary (0472, 0493, 0516_01, 0534) and later texts (0001, 0013, 0106, 0128). These files are not
-in the repository.
+removes and counts each character the encoder rejects, counts the foreign characters, and requires the
+rest to round-trip. On 2026-12-13 it was run on 17 files from Project Madurai (`pmuni<n>.html`, tags
+stripped): Sangam works (Puṟanāṉūṟu 0057, Kuṟuntokai 0110, Naṟṟiṇai 0296, Patiṟṟuppattu 0038,
+Paripāṭal 0087, Kalittokai 0221, Tirumurukāṟṟuppaṭai 0067), Cilappatikāram 0046, Tolkāppiyam 0100,
+editions with commentary (0472, 0493, 0516_01, 0534) and later texts (0001, 0013, 0106, 0128). These
+files are not in the repository.
 
-| | Characters | Not encoded | Mismatches |
-|---|---:|---:|---:|
-| 17 Project Madurai files | 2,487,982 | 20,833 | 0 |
-| UD treebank sentence text | 87,140 | 162 | 0 |
+| | Characters | Foreign | Rejected | Mismatches |
+|---|---:|---:|---:|---:|
+| 17 Project Madurai files | 2,487,982 | 20,419 | 414 | 0 |
+| UD treebank sentence text | 87,140 | 162 | 0 | 0 |
 
-Of the 20,833 characters not encoded, 20,317 are Latin letters (the English headers and notes of the
-files). The other 516 are conversion damage: unassigned code points U+0BA1, U+0BA2, U+0BA6 and U+0BA7
-(328), ¡ ¢ £ ¨ (102), and vowel signs or pulli left without a consonant (86). In the treebank all 162
-are Latin letters. No Tamil numeral occurs in these files; the Tamil numerals and signs are checked by
-the tests only.
+The foreign characters are Latin letters (20,317, mostly the English headers and notes of the files)
+and ¡ ¢ £ ¨ (102, conversion damage). The 414 rejected are all damage: unassigned code points U+0BA1,
+U+0BA2, U+0BA6 and U+0BA7 (328) and vowel signs or pulli left without a consonant (86). No Tamil
+numeral occurs in these files; the Tamil numerals and signs are checked by the tests only.
 
 ## 10. Open issues
 
@@ -630,44 +677,49 @@ the tests only.
 5. **Other scripts.** The place field follows the five stop rows of Sanskrit phonetics plus the Tamil
    alveolar. Whether one layout can serve Malayalam, Telugu, Kannada and Devanagari is open.
 
-Open in version 1.3:
+Decided in 1.3 (from the questions of the first 1.3 draft):
 
-6. **Latin and other scripts in Tamil text** are rejected. Modern text has English words and
-   abbreviations, and the treebank has a few. One option is a fifth escape lead for a foreign run
-   (`CA` or `CB` are free); another is to leave it to the caller, as now.
-7. **ஸ்ரீ and ஶ்ரீ** are kept as written (`A3 67 09` and `A1 67 09`). Should an analyser fold them to one
-   form, and if so which? The same applies to க்ஷ (`40 A2`), which stays two consonants.
-8. **Fractions.** The 21 fractions of the Tamil Supplement are encoded one for one, by code point. TLP1
-   does not record their values, nor compose a fraction written as a sequence of signs. U+11FD4
-   KIIZH is a factor that scales the fraction after it; TLP1 keeps it as a separate sign. Older texts
-   also write fractions with signs that Unicode does not have; those cannot be encoded.
-9. **Number values.** Tamil numerals in older texts are additive (௨௱௫௰ = 250). TLP1 keeps the signs in
-   written order. Whether a value field or a parser belongs in TLP1 or outside it is open.
-10. **`^`.** The ASCII circumflex is the morpheme boundary C0, as in 1.2, so a literal `^` in a text
-    comes back as a morpheme boundary. Should the morpheme boundary move to a byte with no character,
-    like C2, and `^` move to page `CE`?
-11. **Middle dot for āytam.** Some older digital texts type `·` U+00B7 for ஃ (ப·றுளி for பஃறுளி).
-    TLP1 encodes what is written, `CE E5`. A caller may map it to 80 before encoding.
-12. **Pulli on எ and ஒ.** In old inscriptions and in Tolkāppiyam's description, short e and o carry a
-    dot. None of the files checked in §9 writes it; எ followed by a pulli is rejected.
-13. **U+0B82 TAMIL SIGN ANUSVARA** is rejected. It is not used in Tamil orthography.
-14. **Word boundaries.** A program that found words by looking for C1 alone must also treat the other
+6. **Latin and other scripts** are encoded with the foreign escape `CA`/`CB` (§4.6), so every text is
+   accepted except damaged Tamil. A stray Latin letter inside a Tamil word is therefore no longer
+   caught by the encoder; `has_foreign()` finds it.
+7. **ஶ்ரீ is folded to ஸ்ரீ** (§6.1). **க்ஷ stays two consonants**, `40 A2`: TLP1 gives one byte to one
+   sound, and prosody counts the க் of க்ஷ as a closing consonant of the syllable before it.
+8. **Fractions** are encoded one for one by code point, without values. U+11FD4 KIIZH, which scales the
+   fraction after it, stays a separate sign. Fractions that Unicode lacks cannot be encoded.
+9. **The morpheme boundary C0 has no character** (§6.4); `^` is an ordinary character, `CE F3`.
+10. **A middle dot between letters is folded to ஃ** (§6.1).
+11. **Pulli on எ and ஒ** and **U+0B82 TAMIL SIGN ANUSVARA** stay rejected. Short e and o carried a dot in
+    old inscriptions and in Tolkāppiyam's description, but none of the files checked in §9 writes it;
+    U+0B82 is not used in Tamil orthography.
+
+Still open:
+
+12. **Number values.** Tamil numerals in older texts are additive and multiplicative: ௨௱௫௰ is
+    2 × 100 + 5 × 10 = 250, ௰௲ is 10 × 1000. TLP1 keeps the signs in written order. Computing a value
+    needs a parser over a run of numeral bytes, outside the byte layout: a digit before ௰, ௱ or ௲
+    multiplies it, the products add, ௲ can multiply a whole group before it, and a run of digits with
+    no ௰ ௱ ௲ (௧௯௪௭) is read positionally, as modern texts write it. Mixed and ambiguous runs need a rule
+    to be decided before such a parser is written.
+13. **Word boundaries.** A program that found words by looking for C1 alone must also treat the other
     whitespace bytes (`is_whitespace`) as boundaries, since 1.3 no longer writes a line break as C1.
-15. **Escape trails** collide in value with single bytes (trail `C1` is not a space). The trail range
-    was kept inside category `11` so that no trail is taken for a sound; the cost is that structure
-    and punctuation scans must use `units()`.
+14. **Escape trails** have the values of single-byte characters. They were kept inside category `11`
+    so that no trail is ever taken for a sound; the cost is that a scan for spaces or punctuation
+    must step over escapes with `units()` (§4.6).
 
 ## 11. Version history
 
-- **1.3 (draft), 2026-12-13.** Non-sound characters: whitespace and line breaks (C4–C9), the sixteen
-  commonest punctuation marks (D0–DF), Arabic and Tamil numerals and ௰ ௱ ௲ (E0–FC), and two-byte
+- **1.3 (draft), 2026-12-13.** Non-sound characters: ZWNJ, whitespace and line breaks (C3–C7), the
+  sixteen commonest punctuation marks (D0–DF), Arabic and Tamil numerals and ௰ ௱ ௲ (E0–FC); page
   escapes (CC–CF) for the Tamil Supplement, ௐ and the signs ௳–௺, other punctuation, and other
-  whitespace. No sound byte changes, and C0–C2 keep their meaning.
-  *Migration:* every byte string a 1.2 encoder produced is valid 1.3 and decodes to the same text.
-  Encoding the same text with 1.3 gives different bytes only where it has whitespace other than U+0020
-  (1.2 wrote C1 for every whitespace character; 1.3 writes C4 for a line feed, C6 for a tab, and so
-  on) or where 1.2 rejected the text. A 1.2 decoder rejects the new bytes. Byte strings stored by a 1.2
-  encoder that had line breaks decode with spaces in their place, as they did under 1.2.
+  whitespace; a foreign escape (CA, CB) for any other character outside the Tamil blocks. Two folds
+  after NFC: ஶ்ரீ to ஸ்ரீ, and a middle dot between letters to ஃ. The morpheme boundary C0 keeps its
+  byte but no longer stands for `^`. No sound byte changes.
+  *Migration:* every byte string a 1.2 encoder produced is valid 1.3. It decodes to the same text,
+  except that C0 decodes to nothing unless the caller asks for `^` (`morph_marker="^"`). Encoding the
+  same text with 1.3 gives different bytes where it has whitespace other than U+0020 (1.2 wrote C1 for
+  every whitespace character; 1.3 writes C4 for a line feed, C6 for a tab, and so on), where it has
+  ஶ்ரீ or a middle dot between letters, where it has `^` (now `CE F3`), and where 1.2 rejected it.
+  A 1.2 decoder rejects the new bytes.
 - **1.2 (draft), 2026-12-07.** ழ் moves from 60 to 66 and ர் from 63 to 67, places outside the stop
   scale, because Piṟappiyal 13 makes them at neither the velar nor the dental place. 60 and 63 are
   retired. Operations reject a result with no assigned byte. Not compatible with 1.1 for any text

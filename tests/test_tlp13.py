@@ -1,5 +1,6 @@
 """Tests for the characters added in TLP1 1.3: whitespace and line structure, punctuation,
-Arabic and Tamil numerals, Tamil signs and the Tamil Supplement block.
+Arabic and Tamil numerals, Tamil signs, the Tamil Supplement block, the foreign escape,
+the folds of normalize() and the morpheme boundary.
 
     python3 -m pytest tests            # or
     python3 tests/test_tlp13.py
@@ -98,22 +99,24 @@ def test_tamil_supplement_coverage():
 
 
 def test_ascii_punctuation_is_covered():
-    # All 32 ASCII punctuation marks: '^' is the morpheme boundary C0 (as in 1.2); the
-    # other 31 are characters.
+    # All 32 ASCII punctuation marks are characters with a byte or a page entry. Up to the
+    # first 1.3 draft '^' was the morpheme boundary; it is now CE F3.
     for cp in range(0x21, 0x7F):
         ch = chr(cp)
         if unicodedata.category(ch).startswith(("P", "S")):
             assert tlp1.roundtrip(ch), ch
-    assert tlp1.encode("^") == bytes([T.MORPH_BOUNDARY])
+            assert not T.has_foreign(tlp1.encode(ch)), ch
+    assert tlp1.encode("^") == bytes([0xCE, 0xF3])
 
 
 # ------------------------------------------------------------------ layout and masks
 def test_whitespace_and_line_structure():
-    assert tlp1.encode(" \n\r\t ") == bytes([0xC1, 0xC4, 0xC5, 0xC6, 0xC7])
+    assert tlp1.encode(" \n\r\t\u00A0") == bytes([0xC1, 0xC4, 0xC5, 0xC6, 0xC7])
     for b in (0xC1, 0xC4, 0xC5, 0xC6, 0xC7):
         assert T.is_whitespace(b) and T.is_structure(b)
-    for b in (0xC0, 0xC2, 0xC8, 0xC9):
+    for b in (0xC0, 0xC2, 0xC3):
         assert not T.is_whitespace(b) and T.is_structure(b)
+    assert tlp1.encode(chr(0x200C)) == bytes([0xC3])
     assert [b for b in range(256) if T.is_line_break(b)] == [0xC4, 0xC5]
     assert tlp1.encode("அ\r\nஆ") == bytes([0x00, 0xC5, 0xC4, 0x08])
 
@@ -182,7 +185,11 @@ def test_every_single_byte_is_assigned_or_rejected():
         else:
             assert rejects(tlp1.decode, bytes([b])), hex(b)
     reserved = sorted(b for b in range(0xC0, 0x100) if b not in single and not T.is_escape(b))
-    assert reserved == [0xC3, 0xCA, 0xCB, 0xEA, 0xEB, 0xEC, 0xED, 0xEE, 0xEF, 0xFD, 0xFE, 0xFF]
+    assert reserved == [0xEA, 0xEB, 0xEC, 0xED, 0xEE, 0xEF, 0xFD, 0xFE, 0xFF]
+    assert [b for b in range(256) if T.is_escape(b)] == list(range(0xC8, 0xD0))
+    for lead in (0xC8, 0xC9):                         # reserved escape leads
+        for trail in range(256):
+            assert rejects(tlp1.decode, bytes([lead, trail]))
 
 
 def test_every_escape_pair_is_assigned_or_rejected():
@@ -211,6 +218,7 @@ def test_compound_seam_only_after_a_consonant():
 # ------------------------------------------------------------------ compatibility with 1.2
 # Byte strings produced by the 1.2 encoder (letters, '^', spaces). They must decode the same.
 V12 = {
+    "மரம்கள்": "54 00 67 00 54 C0 40 00 62",      # 1.2 text "மரம்^கள்"; C0 now decodes to nothing
     "மரம்": "54 00 67 00 54",
     "மரங்கள்": "54 00 67 00 50 40 00 62",
     "ஆண்ஆட்சி": "08 52 C2 08 42 41 01",
@@ -224,7 +232,12 @@ def test_12_byte_strings_decode_unchanged():
     for text, hx in V12.items():
         bs = bytes.fromhex(hx)
         assert tlp1.decode(bs) == text
-        assert tlp1.encode(text) == bs
+        if T.MORPH_BOUNDARY not in bs:
+            assert tlp1.encode(text) == bs
+    # With the marker the 1.2 reading comes back.
+    bs = bytes.fromhex(V12["மரம்கள்"])
+    assert tlp1.decode(bs, morph_marker="^") == "மரம்^கள்"
+    assert tlp1.encode("மரம்^கள்", morph_marker="^") == bs
 
 
 def test_12_whitespace_bytes_still_decode_as_space():
@@ -248,14 +261,79 @@ SAMPLES = [
     "௳ ௧௨ ௴ ௩ ௵ ௲௯௱௫௰ ௹ ௨௰ ௶",
     # fractions from the Tamil Supplement
     "௧ 𑿀 𑿁 𑿂 𑿐 𑿓 𑿔 𑿿",
+    # English inside Tamil
+    "UNESCO அறிக்கை (2024): Tamil 'classical language' ஆனது.",
     # ZWNJ and a soft hyphen
-    "க‌ஷ பாடு­தல்",
+    "க\u200Cஷ பாடு\u00ADதல்",
 ]
 
 
 def test_running_text_round_trips():
     for text in SAMPLES:
         assert tlp1.roundtrip(text), text
+
+
+# ------------------------------------------------------------------ foreign escape (CA, CB)
+def test_foreign_characters_round_trip():
+    for text in ["abc", "UNESCO அறிக்கை", "café", "Kஉறித்தும்", "naṟṟiṇai", "ω", "日本",
+                 chr(0x1D54F), chr(0x1F600), "ஜ" + chr(0x0301), chr(0x10FFFF - 2)]:
+        bs = tlp1.encode(text)
+        assert tlp1.roundtrip(text), text
+        assert T.has_foreign(bs)
+        assert all((b & 0xC0) == 0xC0 for u in T.units(bs) if T.has_foreign(u) for b in u)
+
+
+def test_foreign_bytes():
+    assert tlp1.encode("a") == bytes([0xCA, 0xC1, 0xE1])                 # 0x061 = 1, 33
+    assert tlp1.encode(chr(0x0FFF)) == bytes([0xCA, 0xFF, 0xFF])
+    assert tlp1.encode(chr(0x1000)) == bytes([0xCB, 0xC0, 0xC1, 0xC0, 0xC0])
+    assert [len(u) for u in T.units(tlp1.encode("a" + chr(0x1F600) + "."))] == [3, 5, 1]
+
+
+def test_foreign_escape_is_canonical():
+    def ca(cp):
+        return bytes([0xCA, 0xC0 | (cp >> 6), 0xC0 | (cp & 63)])
+    for cp in (0x2E, 0x20, 0x5E, 0x0B95, 0x0BA2, 0x0BCD, 0x00B7):
+        # has its own byte or page entry, or is in the Tamil block
+        assert rejects(tlp1.decode, ca(cp)), hex(cp)
+    assert rejects(tlp1.decode, bytes([0xCB, 0xC0, 0xC0, 0xC1, 0xE1]))    # 'a' in the long form
+    assert rejects(tlp1.decode, bytes([0xCB, 0xC0, 0xCD, 0xE0, 0xC0]))    # a surrogate
+    assert rejects(tlp1.decode, bytes([0xCB, 0xC4, 0xD0, 0xC0, 0xC0]))    # above U+10FFFF
+    assert rejects(tlp1.decode, bytes([0xCB, 0xC0, 0xC0, 0xC1, 0x05]))    # trail not in C0-FF
+    assert rejects(tlp1.decode, bytes([0xCA, 0xC1]))                       # short
+    assert rejects(tlp1.decode, bytes([0xCA, 0xC1, 0x01]))
+
+
+def test_damaged_tamil_is_still_rejected():
+    for bad in ["ு", "்", "a" + "ு", "க்ு", "அ" + chr(0x0BA2), chr(0x0B82), chr(0x11FF5)]:
+        assert not tlp1.is_tamil(bad), bad
+
+
+# ------------------------------------------------------------------ folds (normalize)
+def test_sri_is_folded_to_sa_sri():
+    sha_sri, sa_sri = "ஶ்ரீ", "ஸ்ரீ"
+    assert tlp1.encode(sha_sri) == tlp1.encode(sa_sri) == bytes([0xA3, 0x67, 0x09])
+    assert tlp1.decode(tlp1.encode(sha_sri)) == sa_sri
+    assert T.normalize("ஶ்ரீரங்கம்") == "ஸ்ரீரங்கம்"
+    assert tlp1.encode("ஶ")[0] == 0xA1                  # ஶ elsewhere is kept
+
+
+def test_middle_dot_between_letters_is_aytam():
+    dot = chr(0xB7)
+    assert tlp1.encode("ப" + dot + "றுளி") == tlp1.encode("பஃறுளி")
+    assert T.normalize("எ" + dot + "கு") == "எஃகு"
+    for kept in (dot, "1" + dot + "2", "க்" + dot + "க", "ப" + dot + " ", "ப" + dot + "அ"):
+        assert T.normalize(kept) == kept and tlp1.roundtrip(kept), kept
+
+
+# ------------------------------------------------------------------ morpheme boundary
+def test_morpheme_boundary_has_no_character():
+    bs = tlp1.encode("மரம்^கள்", morph_marker="^")
+    assert bs == bytes([0x54, 0x00, 0x67, 0x00, 0x54, 0xC0, 0x40, 0x00, 0x62])
+    assert tlp1.decode(bs) == "மரம்கள்"
+    assert tlp1.decode(bs, morph_marker="+") == "மரம்+கள்"
+    assert tlp1.roundtrip("மரம்^கள்", morph_marker="^")
+    assert T.MORPH_BOUNDARY not in tlp1.encode("மரம்^கள்")
 
 
 if __name__ == "__main__":

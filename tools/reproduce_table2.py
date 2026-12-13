@@ -33,7 +33,7 @@ def count(tokens):
         if not t:
             continue
         try:
-            if tlp1.decode(tlp1.encode(t)) == unicodedata.normalize("NFC", t):
+            if tlp1.decode(tlp1.encode(t)) == tlp1.codec.normalize(t):
                 ok += 1
             else:
                 bad += 1

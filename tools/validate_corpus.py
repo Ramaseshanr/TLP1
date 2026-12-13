@@ -53,7 +53,7 @@ def check(label, toks):
             if len(samples[r]) < 3:
                 samples[r].append(t)
             continue
-        if back == unicodedata.normalize("NFC", t):
+        if back == tlp1.codec.normalize(t):
             ok += 1
         else:
             bad += 1

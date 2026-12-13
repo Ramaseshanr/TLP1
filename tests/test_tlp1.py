@@ -51,8 +51,9 @@ def test_compound_seam_keeps_spellings_apart():
 
 # ------------------------------------------------------------------ rejection
 def test_rejects_non_tamil_and_malformed():
-    # Digits were rejected up to 1.2; version 1.3 encodes them (tests/test_tlp13.py).
-    for bad in ["abc", "ு", "்", "க்ு"]:
+    # Up to 1.2 digits and Latin were rejected too; 1.3 encodes them (tests/test_tlp13.py).
+    # What is still rejected is damaged Tamil: orphan signs and the unassigned U+0BA2.
+    for bad in ["ு", "்", "க்ு", "அ" + chr(0x0BA2)]:
         try:
             tlp1.encode(bad)
         except tlp1.TLP1Error:
@@ -63,7 +64,7 @@ def test_rejects_non_tamil_and_malformed():
 def test_unassigned_bytes_do_not_decode():
     # 0x72 is the byte draft 1 produced for nasalised ல்; it is not a phoneme.
     # 0x90 and 0x92-0x94 are the grantha values of version 1.0, retired in 1.1.
-    for b in (0x05, 0x06, 0x07, 0x46, 0x72, 0x81, 0x90, 0x92, 0x93, 0x94, 0x95, 0xA4, 0xC3, 0xFF):
+    for b in (0x05, 0x06, 0x07, 0x46, 0x72, 0x81, 0x90, 0x92, 0x93, 0x94, 0x95, 0xA4, 0xEA, 0xFF):
         try:
             tlp1.decode(bytes([b]))
         except tlp1.TLP1Error:

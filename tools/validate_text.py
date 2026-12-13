@@ -7,12 +7,14 @@
 
 Unlike tools/validate_corpus.py, which works token by token, this reads each file as one
 text, with its spaces, line breaks and punctuation. Each character the encoder rejects
-(one TLP1 does not cover, or a vowel sign or pulli with no consonant before it) is removed
-and counted by code point; the rest must then come back unchanged from decode(encode()).
+(damaged Tamil: a vowel sign or pulli with no consonant before it, an unassigned code point
+of the Tamil blocks) is removed and counted by code point; the rest must then come back
+unchanged from decode(encode()). Characters carried by the foreign escape (CA, CB: Latin
+and other scripts) are counted separately.
 
-    characters   all characters of the NFC text
-    encoded      characters that have a TLP1 byte or escape
-    not encoded  characters dropped, listed by code point
+    characters   all characters of the normalised text (NFC and the TLP1 folds)
+    foreign      characters encoded with the foreign escape, by code point
+    not encoded  characters rejected, by code point
     mismatch     1 if the round trip of the rest fails (should be 0)
 """
 import argparse
@@ -36,7 +38,7 @@ def read(path, mode):
     elif mode == "conllu":
         t = "\n".join(ln.split("=", 1)[1].strip() for ln in t.splitlines()
                       if ln.startswith("# text"))
-    return unicodedata.normalize("NFC", t)
+    return tlp1.codec.normalize(t)
 
 
 def strip_unencodable(line, dropped):
@@ -55,16 +57,19 @@ def check(path, mode):
     t = read(path, mode)
     dropped = collections.Counter()
     kept = "".join(strip_unencodable(ln, dropped) for ln in t.splitlines(keepends=True))
-    mismatch = int(tlp1.decode(tlp1.encode(kept)) != kept)
+    bs = tlp1.encode(kept)
+    mismatch = int(tlp1.decode(bs) != kept)
+    foreign = collections.Counter(tlp1.decode(u) for u in tlp1.codec.units(bs)
+                                  if u[0] in (0xCA, 0xCB))
     n_drop = sum(dropped.values())
     print(f"\n=== {path}")
     print(f"  characters   {len(t):,}")
-    print(f"  encoded      {len(t) - n_drop:,}")
+    print(f"  foreign      {sum(foreign.values()):,}")
     print(f"  not encoded  {n_drop:,}")
     for ch, c in dropped.most_common(12):
         print(f"    {c:>7,}  U+{ord(ch):04X} {unicodedata.name(ch, '(unassigned)')}")
     print(f"  mismatch     {mismatch}")
-    return len(t), n_drop, mismatch, dropped
+    return len(t), n_drop, mismatch, dropped, foreign
 
 
 def main():
@@ -75,12 +80,18 @@ def main():
     g.add_argument("--conllu-text", action="store_const", dest="mode", const="conllu")
     a = ap.parse_args()
     tot_chars = tot_drop = tot_bad = 0
-    tot = collections.Counter()
+    tot, tot_foreign = collections.Counter(), collections.Counter()
     for f in a.files:
-        n, d, bad, dropped = check(f, a.mode)
-        tot_chars += n; tot_drop += d; tot_bad += bad; tot.update(dropped)
-    print(f"\nTOTAL  files {len(a.files)}  characters {tot_chars:,}  not encoded {tot_drop:,}"
+        n, d, bad, dropped, foreign = check(f, a.mode)
+        tot_chars += n; tot_drop += d; tot_bad += bad
+        tot.update(dropped); tot_foreign.update(foreign)
+    print(f"\nTOTAL  files {len(a.files)}  characters {tot_chars:,}"
+          f"  foreign {sum(tot_foreign.values()):,}  not encoded {tot_drop:,}"
           f"  files with a mismatch {tot_bad}")
+    print("  foreign, commonest:")
+    for ch, c in tot_foreign.most_common(8):
+        print(f"    {c:>7,}  U+{ord(ch):04X} {unicodedata.name(ch, '(unassigned)')}")
+    print("  not encoded:")
     for ch, c in tot.most_common(25):
         print(f"    {c:>7,}  U+{ord(ch):04X} {unicodedata.name(ch, '(unassigned)')}")
     return 1 if tot_bad else 0

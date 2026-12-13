@@ -1,19 +1,28 @@
 # Changelog
 
 ## 1.3.0-draft (2026-12-13)
-- TLP1 now encodes every character of Tamil text as edited and printed, not only the letters:
-  whitespace and line breaks (C4–C9), the sixteen commonest punctuation marks (D0–DF), Arabic and Tamil
-  digits and ௰ ௱ ௲ (E0–FC), and two-byte escapes (CC–CF) for the Tamil Supplement block, ௐ and ௳–௺,
-  other punctuation and symbols, and other whitespace and format characters. Spec §4.5–§4.7.
+- TLP1 now encodes every character of a text, not only the letters: ZWNJ, whitespace and line breaks
+  (C3–C7), the sixteen commonest punctuation marks (D0–DF), Arabic and Tamil digits and ௰ ௱ ௲
+  (E0–FC), page escapes (CC–CF) for the Tamil Supplement block, ௐ and ௳–௺, other punctuation and
+  symbols, and other whitespace and format characters, and a foreign escape (CA 3 bytes, CB 5 bytes)
+  for any other character outside the Tamil blocks. Spec §4.5–§4.7.
+- Damaged Tamil is still rejected: orphan vowel signs and pulli, U+0B82, U+0BD7 alone, and unassigned
+  code points of the Tamil blocks never pass through the foreign escape. `has_foreign()` finds text
+  with foreign characters.
+- `normalize()`: NFC, then ஶ்ரீ is folded to ஸ்ரீ, and a middle dot between a Tamil letter and a Tamil
+  consonant is folded to ஃ (older digital texts typed it for the āytam). Round trips compare with it.
+- The morpheme boundary C0 keeps its byte but no longer stands for `^`; `encode`/`decode` take
+  `morph_marker="^"` for the old reading. `^` is now an ordinary character, `CE F3`.
 - All new bytes, escape trails included, have bits 7–6 = 11, so they are never taken for a sound.
-  No sound byte changes; C0–C2 keep their meaning.
-- **Change for text with tabs or line breaks:** 1.2 wrote every whitespace character as C1; 1.3 writes
-  C1 for U+0020 only. Byte strings from a 1.2 encoder still decode unchanged.
-- New tests (`tests/test_tlp13.py`) round-trip every added character alone and in context, check the
-  Tamil and Tamil Supplement blocks code point by code point, and check every single byte and escape
-  pair is assigned or rejected. The 1.2 test that digits are rejected is dropped.
+  No sound byte changes.
+- **Changes for existing text:** 1.2 wrote every whitespace character as C1; 1.3 writes C1 for U+0020
+  only. 1.2 byte strings still decode, with C0 now giving nothing unless a marker is passed.
+- New tests (`tests/test_tlp13.py`, 28) round-trip every added character alone and in context, check
+  the Tamil and Tamil Supplement blocks code point by code point, check every single byte and escape
+  is assigned or rejected, and cover the foreign escape, the folds and the morpheme boundary.
 - The decoder raises `TLP1Error` (not `KeyError`) for the unassigned vowel bytes 05, 06, 07 and 0F.
-- New `tools/validate_text.py` round-trips whole files of running text.
+- New `tools/validate_text.py` round-trips whole files of running text; `tools/reproduce_table2.py`
+  and `tools/validate_corpus.py` compare against `normalize()`.
 - The paper is unchanged and describes 1.2.
 
 ## 1.2.2-draft (2026-12-07)

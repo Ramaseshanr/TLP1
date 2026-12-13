@@ -8,8 +8,9 @@ articulation. A class test is a mask and a compare; a sound change between class
 operations.
 
 Since version 1.3 the other characters of Tamil text have bytes too: whitespace and line breaks,
-punctuation, Arabic and Tamil numerals, and the signs and fractions of the Tamil Supplement block.
-They all have bits 7–6 = 11, the category that holds no sound.
+punctuation, Arabic and Tamil numerals, and the signs and fractions of the Tamil Supplement block,
+and any other character is carried by its code point in a foreign escape. They all have bits 7–6 = 11,
+the category that holds no sound. Damaged Tamil, such as a vowel sign with no consonant, is rejected.
 
 ```
 மரம்     54 00 67 00 54          m a r a m
