@@ -15,7 +15,8 @@ the grammar actually performs are single mask operations.
     CAT 01 MEY    (consonant)  bits5-4 = inam, bits2-0 = index within inam
     CAT 10 EXTRA  bits5-4 = series: 00 aytam, 01 grantha stop, 10 grantha fricative;
                   bits2-0 = place, on the same scale as MEY (version 1.1)
-    CAT 11 CTRL   (boundaries)
+    CAT 11 CTRL   non-sounds (version 1.3): bits5-4 = 00 structure and escape leads,
+                  01 punctuation, 1s numerals (s = script, bits3-0 = value)
 
 Vallinam and mellinam share their index axis as PLACE, in the traditional
 order velar/palatal/retroflex/dental/labial/alveolar, so a plosive and its
@@ -107,6 +108,79 @@ _GRANTHA = {
 
 PULLI = "்"
 
+# ------------------------------------------------- non-sound characters (version 1.3)
+# Every byte with bits 7-6 = 11 is a non-sound: structure, punctuation, a numeral, or one
+# half of a two-byte escape. No sound byte changes. Bits 5-4 give the group:
+#
+#   11 00 ....  C0-CF  structure: boundaries, whitespace, joiners; CC-CF escape leads
+#   11 01 ....  D0-DF  punctuation: the 16 commonest marks
+#   11 1s vvvv  E0-FF  numerals: s = script (0 Arabic, 1 Tamil), vvvv = value
+#
+# A rarer character is two bytes: an escape lead CC-CF, then a trail byte C0-FF whose low
+# six bits index the lead's page. Both bytes are non-sounds, so a test on bits 7-6 never
+# takes any part of an escape for a sound.
+LINE_FEED, CARRIAGE_RETURN, TAB, NO_BREAK_SPACE = 0xC4, 0xC5, 0xC6, 0xC7
+ZWNJ, ZWJ = 0xC8, 0xC9
+_STRUCT = {
+    " ": WORD_BOUNDARY, "\n": LINE_FEED, "\r": CARRIAGE_RETURN, "\t": TAB,
+    " ": NO_BREAK_SPACE, "‌": ZWNJ, "‍": ZWJ,
+}
+
+# D0-D3 end a sentence, D4-D7 mark inside one, D8-DF are quotes and brackets.
+# In D8-DD bit 0 is 1 for the closing mark of a pair; DE and DF are the straight quotes.
+_PUNCT = {
+    ".": 0xD0, "?": 0xD1, "!": 0xD2, "…": 0xD3,          # . ? ! …
+    ",": 0xD4, ";": 0xD5, ":": 0xD6, "-": 0xD7,               # , ; : -
+    "(": 0xD8, ")": 0xD9, "‘": 0xDA, "’": 0xDB,     # ( ) ‘ ’
+    "“": 0xDC, "”": 0xDD, "'": 0xDE, '"': 0xDF,     # “ ” ' "
+}
+
+NUMERAL, TAMIL_SCRIPT = 0xE0, 0x10
+_NUM = {}
+for _v in range(10):
+    _NUM[chr(0x30 + _v)] = NUMERAL | _v                   # 0-9  -> E0-E9
+    _NUM[chr(0x0BE6 + _v)] = NUMERAL | TAMIL_SCRIPT | _v  # ௦-௯ -> F0-F9
+_NUM["௰"], _NUM["௱"], _NUM["௲"] = 0xFA, 0xFB, 0xFC      # 10, 100, 1000
+_NUM_VALUE = {0xFA: 10, 0xFB: 100, 0xFC: 1000}
+
+# Escape pages. Each maps a character to an index 0-63; the trail byte is 0xC0 | index.
+ESC_SUPPLEMENT, ESC_TAMIL_SIGN, ESC_PUNCT, ESC_SPACE = 0xCC, 0xCD, 0xCE, 0xCF
+ESC_MASK = 0xFC
+TRAIL = 0xC0
+# CC: the Tamil Supplement block, U+11FC0-U+11FFF, index = code point - 0x11FC0.
+# Assigned in Unicode 16: U+11FC0-U+11FD4 (21 fractions), U+11FD5-U+11FF1 (signs), U+11FFF.
+_PAGE_SUPPLEMENT = {chr(cp): cp - 0x11FC0 for cp in list(range(0x11FC0, 0x11FF2)) + [0x11FFF]}
+# CD: signs of the Tamil block that are neither letters nor numerals, index = cp - 0x0BC0.
+_PAGE_TAMIL_SIGN = {chr(cp): cp - 0x0BC0 for cp in [0x0BD0] + list(range(0x0BF3, 0x0BFB))}
+# CE: other punctuation and symbols. C0-C9 are five pairs (bit 0 = 1 closes). The order is
+# fixed: a new mark is appended at the end, never inserted.
+_PUNCT_PAGE_LIST = [
+    "[", "]", "{", "}", "<", ">", "«", "»", "‹", "›",                  # C0-C9 pairs
+    "‚", "„", "‛", "‟",                                                 # CA-CD other quotes
+    "–", "—", "‐", "‑", "‒", "―",                                       # CE-D3 dashes
+    "/", "\\", "|", "¦", "*", "_", "~", "`", "@", "#",                  # D4-DD
+    "$", "%", "&", "+", "=", "×", "÷",                                  # DE-E4
+    "·", "•", "§", "¶", "†", "‡", "°", "′", "″", "©", "®",              # E5-EF
+    "₹", "।", "॥",                                                      # F0-F2
+]
+_PAGE_PUNCT = {ch: i for i, ch in enumerate(_PUNCT_PAGE_LIST)}
+# CF: whitespace and format characters other than those with a byte in C1-C9.
+_SPACE_PAGE_LIST = [
+    "\u000B", "\u000C", "\u0085", "­",                             # C0-C3 VT FF NEL SHY
+    " ", " ", " ", " ", " ",                   # C4-C8 spaces
+    " ", " ", " ", " ",                             # C9-CC
+    "​", "⁠", "﻿", " ", " ", "　",         # CD-D2
+    " ", " ", "‎", "‏",                             # D3-D6
+]
+_PAGE_SPACE = {ch: i for i, ch in enumerate(_SPACE_PAGE_LIST)}
+_PAGES = {ESC_SUPPLEMENT: _PAGE_SUPPLEMENT, ESC_TAMIL_SIGN: _PAGE_TAMIL_SIGN,
+          ESC_PUNCT: _PAGE_PUNCT, ESC_SPACE: _PAGE_SPACE}
+_ESCAPED = {ch: (lead, TRAIL | i) for lead, page in _PAGES.items() for ch, i in page.items()}
+_R_ESCAPED = {v: k for k, v in _ESCAPED.items()}
+
+_SINGLE_NONSOUND = {**_STRUCT, **_PUNCT, **_NUM}
+_R_SINGLE_NONSOUND = {v: k for k, v in _SINGLE_NONSOUND.items()}
+
 # reverse tables
 _R_V     = {v: k for k, v in _V.items()}
 _R_SIGN  = {v: k for k, v in _SIGN.items()}
@@ -124,6 +198,48 @@ def is_kuril(b):     return is_uyir(b) and not (b & NEDIL)
 def is_grantha(b):   return (b & CAT_MASK) == CAT_EXTRA and (b & SERIES_MASK) in (GRANTHA_STOP, GRANTHA_FRIC)
 def is_consonantal(b): return is_mey(b) or is_grantha(b)   # any consonant, native or grantha
 def place(b):        return b & 0x07                      # meaningful for MEY and grantha bytes
+
+# version 1.3: non-sound bytes. A byte that follows an escape lead is a trail, not a
+# character of its own; these tests apply to the bytes that are not trails (see units()).
+def is_sound(b):        return (b & CAT_MASK) != CAT_CTRL
+def is_nonsound(b):     return (b & CAT_MASK) == CAT_CTRL
+def is_structure(b):    return (b & 0xF0) == 0xC0 and not is_escape(b)
+def is_whitespace(b):   return b == WORD_BOUNDARY or (b & 0xFC) == 0xC4    # C1, C4-C7
+def is_line_break(b):   return (b & 0xFE) == LINE_FEED                     # C4, C5
+def is_escape(b):       return (b & ESC_MASK) == ESC_SUPPLEMENT            # CC-CF
+def is_punct(b):        return (b & 0xF0) == 0xD0
+def is_sentence_end(b): return (b & 0xFC) == 0xD0                          # . ? ! …
+def is_clause_mark(b):  return (b & 0xFC) == 0xD4                          # , ; : -
+def is_paired_mark(b):  return (b & 0xF8) == 0xD8 and (b & 0x06) != 0x06  # ( ) ‘ ’ “ ”
+def is_closing(b):      return is_paired_mark(b) and bool(b & 0x01)
+def is_numeral(b):      return (b & 0xE0) == NUMERAL and b in _R_SINGLE_NONSOUND
+def is_digit(b):        return is_numeral(b) and (b & 0x0F) < 10
+def is_tamil_numeral(b): return is_numeral(b) and bool(b & TAMIL_SCRIPT)
+def numeral_value(b):
+    if not is_numeral(b):
+        raise TLP1Error(f"not a numeral: 0x{b:02X}")
+    return _NUM_VALUE.get(b, b & 0x0F)
+def to_tamil_digit(b):
+    """Arabic digit -> Tamil digit of the same value: set bit 4."""
+    if not is_digit(b):
+        raise TLP1Error(f"not a digit: 0x{b:02X}")
+    return b | TAMIL_SCRIPT
+def to_arabic_digit(b):
+    """Tamil digit -> Arabic digit of the same value: clear bit 4."""
+    if not is_digit(b):
+        raise TLP1Error(f"not a digit: 0x{b:02X}")
+    return b & ~TAMIL_SCRIPT
+
+def units(bs):
+    """Split TLP1 bytes into units: one byte, or an escape lead with its trail."""
+    i, n = 0, len(bs)
+    while i < n:
+        if is_escape(bs[i]):
+            if i + 1 >= n:
+                raise TLP1Error(f"escape 0x{bs[i]:02X} with no trail byte")
+            yield bytes(bs[i:i + 2]); i += 2
+        else:
+            yield bytes(bs[i:i + 1]); i += 1
 
 # ------------------------------------------------- single-op rule primitives
 def lengthen(b):     return b | NEDIL             # kuril -> nedil
@@ -185,10 +301,14 @@ def encode(text, strict=True):
             out.append(_V[ch]); i += 1; continue
         if ch == "ஃ":
             out.append(AYTAM); i += 1; continue
-        if ch.isspace():
-            out.append(WORD_BOUNDARY); i += 1; continue
         if ch == "^":
             out.append(MORPH_BOUNDARY); i += 1; continue
+        # version 1.3: whitespace, punctuation, numerals, signs. Version 1.2 wrote every
+        # whitespace character as C1; 1.3 gives each its own byte, so C1 is U+0020 only.
+        if ch in _SINGLE_NONSOUND:
+            out.append(_SINGLE_NONSOUND[ch]); i += 1; continue
+        if ch in _ESCAPED:
+            out.extend(_ESCAPED[ch]); i += 1; continue
         if strict:
             raise TLP1Error(f"not Tamil: {ch!r} (U+{ord(ch):04X}) at {i}")
         i += 1
@@ -201,11 +321,13 @@ def decode(bs):
         nonlocal pending
         if pending is not None:
             out.append(pending + PULLI); pending = None
-    for b in bs:
-        if is_mey(b) or b in _R_GRAN:
+    i, n = 0, len(bs)
+    while i < n:
+        b = bs[i]; i += 1
+        if b in _R_C or b in _R_GRAN:
             flush()
             pending = _R_C[b] if b in _R_C else _R_GRAN[b]
-        elif is_uyir(b):
+        elif b in _R_V:
             if pending is not None:
                 out.append(pending if b == _V["அ"] else pending + _R_SIGN[b])
                 pending = None
@@ -213,12 +335,17 @@ def decode(bs):
                 out.append(_R_V[b])
         elif b == AYTAM:
             flush(); out.append("ஃ")
-        elif b == WORD_BOUNDARY:
-            flush(); out.append(" ")
         elif b == MORPH_BOUNDARY:
             flush(); out.append("^")
         elif b == PADA_BOUNDARY:
             flush()
+        elif b in _R_SINGLE_NONSOUND:
+            flush(); out.append(_R_SINGLE_NONSOUND[b])
+        elif is_escape(b):
+            if i >= n or (b, bs[i]) not in _R_ESCAPED:
+                t = f"0x{bs[i]:02X}" if i < n else "nothing"
+                raise TLP1Error(f"escape 0x{b:02X} followed by {t}")
+            flush(); out.append(_R_ESCAPED[(b, bs[i])]); i += 1
         else:
             raise TLP1Error(f"unknown TLP1 byte 0x{b:02X}")
     flush()
@@ -246,11 +373,22 @@ def name(b):
     if b in _R_GRAN:
         series = "stop" if (b & SERIES_MASK) == GRANTHA_STOP else "fric"
         return f"{_R_GRAN[b]}(grantha {series},{PLACE_NAMES[place(b)]})"
-    return {MORPH_BOUNDARY: "^", WORD_BOUNDARY: "␣", PADA_BOUNDARY: "‖"}.get(b, f"?{b:02X}")
+    special = {MORPH_BOUNDARY: "^", WORD_BOUNDARY: "␣", PADA_BOUNDARY: "‖",
+               LINE_FEED: "LF", CARRIAGE_RETURN: "CR", TAB: "TAB", NO_BREAK_SPACE: "NBSP",
+               ZWNJ: "ZWNJ", ZWJ: "ZWJ"}
+    if b in special: return special[b]
+    if b in _R_SINGLE_NONSOUND: return repr(_R_SINGLE_NONSOUND[b])
+    return f"?{b:02X}"
+
+def name_unit(u):
+    """Name of one unit from units(): a single byte, or an escape pair."""
+    if len(u) == 2:
+        ch = _R_ESCAPED.get((u[0], u[1]))
+        return f"U+{ord(ch):04X}" if ch else f"?{u[0]:02X}{u[1]:02X}"
+    return name(u[0])
 
 def dump(text):
-    bs = encode(text)
-    return " ".join(f"{b:02X}:{name(b)}" for b in bs)
+    return " ".join(f"{u.hex().upper()}:{name_unit(u)}" for u in units(encode(text)))
 
 if __name__ == "__main__":
     import sys

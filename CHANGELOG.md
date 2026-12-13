@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.3.0-draft (2026-12-13)
+- TLP1 now encodes every character of Tamil text as edited and printed, not only the letters:
+  whitespace and line breaks (C4–C9), the sixteen commonest punctuation marks (D0–DF), Arabic and Tamil
+  digits and ௰ ௱ ௲ (E0–FC), and two-byte escapes (CC–CF) for the Tamil Supplement block, ௐ and ௳–௺,
+  other punctuation and symbols, and other whitespace and format characters. Spec §4.5–§4.7.
+- All new bytes, escape trails included, have bits 7–6 = 11, so they are never taken for a sound.
+  No sound byte changes; C0–C2 keep their meaning.
+- **Change for text with tabs or line breaks:** 1.2 wrote every whitespace character as C1; 1.3 writes
+  C1 for U+0020 only. Byte strings from a 1.2 encoder still decode unchanged.
+- New tests (`tests/test_tlp13.py`) round-trip every added character alone and in context, check the
+  Tamil and Tamil Supplement blocks code point by code point, and check every single byte and escape
+  pair is assigned or rejected. The 1.2 test that digits are rejected is dropped.
+- The decoder raises `TLP1Error` (not `KeyError`) for the unassigned vowel bytes 05, 06, 07 and 0F.
+- New `tools/validate_text.py` round-trips whole files of running text.
+- The paper is unchanged and describes 1.2.
+
 ## 1.2.2-draft (2026-12-07)
 - Paper: plainer wording in the abstract, introduction and body; "Draft" removed from the date line;
   a short statement on the use of AI tools, as arXiv asks. Rebuilt PDF.

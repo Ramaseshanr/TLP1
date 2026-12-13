@@ -7,6 +7,10 @@ grammatical tradition: vowel or consonant, short or long, hard, nasal or medial,
 articulation. A class test is a mask and a compare; a sound change between classes is one or two bit
 operations.
 
+Since version 1.3 the other characters of Tamil text have bytes too: whitespace and line breaks,
+punctuation, Arabic and Tamil numerals, and the signs and fractions of the Tamil Supplement block.
+They all have bits 7–6 = 11, the category that holds no sound.
+
 ```
 மரம்     54 00 67 00 54          m a r a m
 மரங்கள்   54 00 67 00 50 40 00 62   ம் + க -> ங் is (0x54 & ~7) | (0x40 & 7) = 0x50
@@ -16,11 +20,13 @@ operations.
 
 | Path | What |
 |---|---|
-| `spec/TLP1.md` | The specification, version 1.2 (draft) |
+| `spec/TLP1.md` | The specification, version 1.3 (draft) |
 | `src/tlp1/` | Reference codec: `encode`, `decode`, `roundtrip`, class tests and operations |
 | `tests/test_tlp1.py` | Round trip, rejection, layout and Piṟappiyal checks |
+| `tests/test_tlp13.py` | Whitespace, punctuation, numerals, Tamil signs and the Tamil Supplement (added in 1.3) |
 | `tests/test_paper.py` | Checks the byte values, masks and operations printed in the paper against the codec |
 | `tools/validate_corpus.py` | Round-trip any token list or CoNLL-U file |
+| `tools/validate_text.py` | Round-trip whole files of running text and list the characters not encoded |
 | `tools/fetch_corpora.sh`, `tools/reproduce_table2.py` | Fetch the three corpora at pinned commits and reproduce the round-trip table |
 | `paper/arxiv/` | The paper: LaTeX source for arXiv (`make`, `make arxiv`) and the built PDF, `tlp1.pdf` |
 
@@ -40,6 +46,7 @@ Tests:
 
 ```bash
 python3 tests/test_tlp1.py
+python3 tests/test_tlp13.py
 ```
 
 ## Origin

@@ -51,7 +51,8 @@ def test_compound_seam_keeps_spellings_apart():
 
 # ------------------------------------------------------------------ rejection
 def test_rejects_non_tamil_and_malformed():
-    for bad in ["abc", "12", "ு", "்", "க்ு"]:
+    # Digits were rejected up to 1.2; version 1.3 encodes them (tests/test_tlp13.py).
+    for bad in ["abc", "ு", "்", "க்ு"]:
         try:
             tlp1.encode(bad)
         except tlp1.TLP1Error:
@@ -65,7 +66,7 @@ def test_unassigned_bytes_do_not_decode():
     for b in (0x05, 0x06, 0x07, 0x46, 0x72, 0x81, 0x90, 0x92, 0x93, 0x94, 0x95, 0xA4, 0xC3, 0xFF):
         try:
             tlp1.decode(bytes([b]))
-        except (tlp1.TLP1Error, KeyError):
+        except tlp1.TLP1Error:
             continue
         raise AssertionError(f"decoded 0x{b:02X}")
 
