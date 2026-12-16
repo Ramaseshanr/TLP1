@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 title: "TLP1: Tamil Linear Phonemic encoding"
-message: "If you use TLP1, please cite it as below."
+message: "If you use TLP1, its specification, codec or byte layout, please cite it as below."
 type: software
-version: "1.2.2-draft"
-date-released: "2026-12-07"
+version: "1.3.0-draft"
+date-released: "2026-12-16"
 doi: "10.5281/zenodo.24912177"
 identifiers:
   - type: doi
@@ -24,3 +24,4 @@ keywords:
   - phonology
   - Unicode
   - tokenization
+  - Tolkāppiyam
